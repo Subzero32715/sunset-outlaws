@@ -285,7 +285,7 @@ const DIST = [
   { id: 'pine',     name: 'Pinecrest',     x: -392,  z: -792,  half: 170, sp: 85, rw: 14, kind: 'town',   biome: 1 },
   { id: 'brack',    name: 'Brackwater',    x: 80,    z: 1536,  half: 170, sp: 85, rw: 12, kind: 'town',   biome: 2 },
   { id: 'ridge',    name: 'Ridgeview',     x: -72,   z: -1472, half: 170, sp: 85, rw: 14, kind: 'town',   biome: 3 },
-  { id: 'maple',    name: 'Maple Hollow',  x: 1016,  z: -488,  half: 200, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
+  { id: 'maple',    name: 'North Liberty',  x: 1016,  z: -488,  half: 200, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
 ];
 for (const d of DIST) { d.x0 = d.x - d.half; d.z0 = d.z - d.half; d.n = Math.round(2 * d.half / d.sp); }
 const DISTBY = {}; for (const d of DIST) DISTBY[d.id] = d;
@@ -2562,7 +2562,7 @@ function buildSettings() {
   for (const [l, k, a, b, s] of rs) { const i = rng(k, a, b, s); i._v = row(l, i, (+SET[k]).toFixed(s < 1 ? 2 : 0)); }
   row('Day length', sel('daySpeed', [[0, 'Frozen'], [.5, 'Slow'], [1, 'Normal'], [3, 'Fast']]), ''); row('Invert Y axis', chk('invertY'), ''); row('Show FPS', chk('showFps'), '');
 }
-const KEYLIST = [['C','Sit down (anywhere)'], ['X','Lean'], ['N','Dance'], ['W A S D', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Sprint'], ['Space', 'Jump / handbrake'], ['LMB', 'Shoot / punch'], ['RMB', 'Aim'], ['R', 'Reload / radio in car'], ['1-7 / Wheel', 'Switch weapon'], ['I / Tab', 'Inventory'], ['K', 'Skis on/off'], ['E', 'Interact, shop, rob'], ['F', 'Enter / exit vehicle'], ['Q', 'Use medkit'], ['H', 'Horn'], ['G', 'Siren (police car)'], ['Tab', 'Inventory'], ['P', 'Phone'], ['M', 'Map'], ['V', 'Far camera'], ['Esc', 'Pause']];
+const KEYLIST = [['P','Phone: land, garages, jobs, 911'], ['C','Sit down (anywhere)'], ['X','Lean'], ['N','Dance'], ['W A S D', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Sprint'], ['Space', 'Jump / handbrake'], ['LMB', 'Shoot / punch'], ['RMB', 'Aim'], ['R', 'Reload / radio in car'], ['1-7 / Wheel', 'Switch weapon'], ['I / Tab', 'Inventory'], ['K', 'Skis on/off'], ['E', 'Interact, shop, rob'], ['F', 'Enter / exit vehicle'], ['Q', 'Use medkit'], ['H', 'Horn'], ['G', 'Siren (police car)'], ['Tab', 'Inventory'], ['P', 'Phone'], ['M', 'Map'], ['V', 'Far camera'], ['Esc', 'Pause']];
 function buildKeys() { $('keysList').innerHTML = KEYLIST.map(k => '<div><kbd>' + k[0] + '</kbd><span>' + k[1] + '</span></div>').join(''); }
 /* -------------------------------- HUD --------------------------------- */
 let hudT = 0;
@@ -3977,7 +3977,7 @@ function levelBase(g, size, hh) {
   // stepped terraces down to the natural ground so you can always walk up onto the slab
   for (let k = 1; k <= 14; k++) {
     const sz = size + 5 * k, top = lo + .1 - .6 * k, gmin = sampleMax(sz, false);
-    mkBox(g, sz, 10, sz, 0, top - lo - 5 + .02, 0, col, false);
+    mkBox(g, sz, 10, sz, 0, top - lo - 5 + .02, 0, 0x3f6430, false);
     FLOORS.push({ ch: dummy, x0: gx - sz / 2, x1: gx + sz / 2, z0: gz - sz / 2, z1: gz + sz / 2, ya: top, yb: top });
     if (top <= gmin + .3) break;
   }
@@ -4513,6 +4513,215 @@ function updateAkshay6(dt) {
   const q = spawnPed(x, z, 'civ', { look: { skin: 0x8a5a3a, w: 1.45, build: 1.1, shirt: 0x2a6a8a, pants: 0x2d2d33, hair: 0x111111 } }); if (!q) return; q.akshay = true; q.name = 'Akshay'; AK6.p = q;
   if (!q.mesh.userData.tag) { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: signTexture('AKSHAY', 'rgba(0,0,0,.55)', '#ffffff'), transparent: true })); s.position.y = 2.25; q.mesh.add(s); q.mesh.userData.tag = s; }
 }
+/* ================= Phone: land, construction, garages, jobs, 911 | kids | NPC crime | park wildlife ================= */
+const PH = { open: false, tab: 0, page: 0, lots: [], garages: 0, stored: [], job: null, jobPage: 0, income: 0, inc7T: 0, msg: '', init: false, crimeT: 120 };
+const BTYPES = [
+  { k: 'house', n: 'House', cost: 15000, days: 1, inc: 35, w: 14, d: 12, h: 5.6, roof: 'gable' },
+  { k: 'store', n: 'Corner Store', cost: 20000, days: 1, inc: 70, w: 16, d: 11, h: 4.8, roof: 'flat' },
+  { k: 'gas', n: 'Gas Station', cost: 32000, days: 1.5, inc: 120, w: 12, d: 9, h: 4.6, roof: 'flat', canopy: true },
+  { k: 'cafe', n: 'Cafe', cost: 24000, days: 1, inc: 85, w: 14, d: 10, h: 5, roof: 'flat' },
+  { k: 'apt', n: 'Apartment Block', cost: 52000, days: 2, inc: 210, w: 20, d: 14, h: 17, roof: 'flat', crane: true },
+  { k: 'wash', n: 'Car Wash', cost: 26000, days: 1, inc: 95, w: 16, d: 9, h: 4.4, roof: 'flat' },
+];
+const BCOLS = [[0xe8d9b8, 'Cream'], [0x9ec1d9, 'Sky'], [0xd98b7a, 'Terracotta'], [0x8fbf8f, 'Sage']];
+const JOBKINDS = [
+  { kind: 'deliver', veh: false, pre: 'Delivery', items: ['Pizza', 'Groceries', 'Flowers', 'Prescription', 'Legal papers', 'Birthday cake', 'Sushi', 'Dry cleaning', 'Textbooks', 'Hardware order', 'Coffee order', 'Laptop repair', 'Concert tickets', 'Catering tray', 'Mail bundle', 'Fresh bread', 'Toy order', 'Wedding invitations', 'Fishing gear', 'Medical samples', 'Pet food', 'Takeout tacos', 'Art print', 'Vinyl records', 'Gift basket'] },
+  { kind: 'drive', veh: true, pre: 'Rush haul', items: ['Auto parts', 'Produce crates', 'Bank courier bag', 'Film reels', 'Server rack', 'Ice cream', 'Newspaper stacks', 'Furniture set', 'Bottled water', 'Stage equipment', 'Race car tires', 'Hospital linens', 'Construction tools', 'Paint cans', 'Seafood cooler', 'Pharmacy stock', 'Bike shipment', 'TV shipment', 'Garden supplies', 'Musical instruments', 'Perfume samples', 'Appliances', 'School supplies', 'Surfboards', 'Jukebox'] },
+  { kind: 'taxi', veh: true, pre: 'Taxi fare', items: ['Tourist', 'Businesswoman', 'Late-night partier', 'Nervous groom', 'Retired couple', 'Student with luggage', 'Food critic', 'Band member', 'Nurse off shift', 'Lost hiker', 'Real estate agent', 'Fisherman', 'Chef', 'Journalist', 'Celebrity (incognito)', 'Mechanic', 'Teacher', 'Pilot', 'Magician', 'Dog walker', 'Marathon runner', 'Photographer', 'Surfer', 'Night-shift guard', 'Bride'] },
+  { kind: 'visit', veh: false, pre: 'Inspection', items: ['Fire safety', 'Health code', 'Building permits', 'Street lights', 'Parking meters', 'Billboard audit', 'Cable boxes', 'Water meters', 'Mailbox check', 'Park benches', 'Pothole survey', 'Crosswalk paint', 'Hydrant check', 'Noise survey', 'Bus stops', 'Trash cans', 'Tree trimming', 'Graffiti report', 'Signal timing', 'Fence audit', 'Playground safety', 'Bridge check', 'Dock check', 'Elevator audit', 'Storm drains'] },
+];
+const JOBS7 = []; for (const jk of JOBKINDS) jk.items.forEach((it, i) => JOBS7.push({ kind: jk.kind, veh: jk.veh, name: jk.pre + ': ' + it, mult: .8 + (i % 5) * .15 }));
+function poiPoint7() { const l = POIS.filter(q => isFinite(q.bx !== undefined ? q.bx : q.x) && isFinite(q.bz !== undefined ? q.bz : q.z) && !(q.bx === 0 && q.bz === 0) && heightAt(q.bx !== undefined ? q.bx : q.x, q.bz !== undefined ? q.bz : q.z) > .3); if (!l.length) return { x: P.x + 200, z: P.z, name: 'Drop point' }; const q = pick(l); return { x: q.bx !== undefined ? q.bx : q.x, z: q.bz !== undefined ? q.bz : q.z, name: q.name || 'Drop point' }; }
+/* ---------- lots ---------- */
+function initLots7() {
+  PH.init = true; const D = [DISTBY.valencia, DISTBY.dust, DISTBY.pine, DISTBY.maple, DISTBY.ridge, DISTBY.brack].filter(Boolean), used = [];
+  for (let i = 0; i < 12; i++) {
+    const d = D[i % D.length]; let sp = null; try { sp = findSpot(30, d.half + 40, d.half + 420, d.x, d.z, 4, (x, z) => used.every(u => Math.hypot(u.x - x, u.z - z) > 70) && POIS.every(q => !(Math.hypot((q.bx !== undefined ? q.bx : q.x) - x, (q.bz !== undefined ? q.bz : q.z) - z) < 60)) && (typeof SH4 === 'undefined' || SH4.every(q => !(Math.hypot(q.x - x, q.z - z) < 60))) && !inDistrict(x, z, 0)); } catch (e) { }
+    if (!sp) continue; used.push(sp);
+    const g = new THREE.Group(); g.position.set(sp.x, 0, sp.z); scene.add(g); const lo = levelBase(g, 44, 0x2f5224);
+    const price = Math.round((6000 + Math.hypot(sp.x - D[0].x, sp.z - D[0].z) * -1.2 + 9000 + i * 600) / 500) * 500;
+    const lot = { id: i, x: sp.x, z: sp.z, g, lo, price: Math.max(5000, price), owned: false, state: 'sale', type: null, prog: 0, col: 0, workers: [], mach: [], t: 0, dName: d.name || 'Lot' };
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.25, 3.4, .25), new THREE.MeshLambertMaterial({ color: 0x6a4a2a })); post.position.set(0, lo * 0 + 1.8, 20); g.add(post);
+    lot.sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: signTexture('FOR SALE', '#c0392b', '#ffffff', '$' + lot.price.toLocaleString()), side: THREE.DoubleSide })); lot.sign.position.set(0, 3.2, 20.05); g.add(lot.sign);
+    PH.lots.push(lot);
+  }
+}
+function bodyMat7(c) { return new THREE.MeshLambertMaterial({ color: c }); }
+function buildSite7(lot) {
+  const T = BTYPES.find(b => b.k === lot.type), g = lot.g, B = (w, h, d, x, y, z, c, par) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat7(c)); m.position.set(x, y, z); (par || g).add(m); return m; };
+  lot.T = T; if (lot.sign) { g.remove(lot.sign); lot.sign = null; }
+  lot.fence = new THREE.Group(); g.add(lot.fence); for (let i = -20; i <= 20; i += 4) for (const s of [-20, 20]) { B(.15, 1.6, .15, i, 1, s, 0x999999, lot.fence); B(.15, 1.6, .15, s, 1, i, 0x999999, lot.fence); } for (const s of [-20, 20]) { B(40, .5, .05, 0, 1.2, s, 0xf2a900, lot.fence); B(.05, .5, 40, s, 1.2, 0, 0xf2a900, lot.fence); }
+  lot.body = B(T.w, T.h, T.d, 0, .1 + T.h / 2, 0, BCOLS[lot.col][0]); lot.body.scale.y = .02; lot.body.position.y = .1 + .1;
+  lot.roofM = null; if (T.roof === 'gable') { const sh = new THREE.Shape(); sh.moveTo(-T.w / 2 - .6, 0); sh.lineTo(T.w / 2 + .6, 0); sh.lineTo(0, 2.6); sh.lineTo(-T.w / 2 - .6, 0); const gm = new THREE.ExtrudeGeometry(sh, { depth: T.d + 1.2, bevelEnabled: false }); lot.roofM = new THREE.Mesh(gm, bodyMat7(0x8a4a3a)); lot.roofM.rotation.y = 0; lot.roofM.position.set(0, .1 + T.h, -T.d / 2 - .6); } else { lot.roofM = B(T.w + .8, .5, T.d + .8, 0, .1 + T.h + .25, 0, 0x55504a); }
+  lot.roofM.visible = false; if (T.roof === 'gable') g.add(lot.roofM);
+  lot.dets = new THREE.Group(); g.add(lot.dets); lot.dets.visible = false;
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(T.w - 2, 8), 1.4), new THREE.MeshBasicMaterial({ map: signTexture(T.n.toUpperCase(), '#1f3a6a', '#fff', 'Yours'), side: THREE.DoubleSide })); sg.position.set(0, T.h - .9, T.d / 2 + .06); lot.dets.add(sg);
+  B(2.4, 2.8, .12, 0, 1.5, T.d / 2 + .05, 0x3a2a1a, lot.dets); for (const s of [-1, 1]) B(2, 1.5, .1, s * (T.w / 2 - 2.6), 2.2, T.d / 2 + .05, 0x9ac8e8, lot.dets);
+  if (T.canopy) { B(16, .4, 8, 0, 4.6, T.d / 2 + 6, 0xdddddd, lot.dets); for (const s of [-6, 6]) B(.4, 4.5, .4, s, 2.3, T.d / 2 + 6, 0x888888, lot.dets); for (const s of [-3, 3]) { B(.7, 1.4, .5, s, .8, T.d / 2 + 6, 0xc0392b, lot.dets); } }
+  if (T.k === 'house') { B(3.2, 2.6, 5, T.w / 2 + 2, 1.4, -1, 0xe8e2d0, lot.dets); B(3.2, .2, 5.2, T.w / 2 + 2, 2.8, -1, 0x777777, lot.dets); }
+  if (T.k === 'wash') { for (const s of [-1, 1]) B(.4, 3.4, 5, s * 4, 1.8, T.d / 2 + 3.5, 0x2c6fbb, lot.dets); B(8.4, .4, 5, 0, 3.6, T.d / 2 + 3.5, 0x2c6fbb, lot.dets); }
+  // machines
+  const ex = new THREE.Group(); ex.position.set(-14, .1, 12); g.add(ex); B(3.4, .7, 2.2, 0, .5, 0, 0x333333, ex); B(2, 1.2, 1.8, 0, 1.3, 0, 0xf2a900, ex); const arm = new THREE.Group(); arm.position.set(.5, 1.9, 0); ex.add(arm); B(3.4, .35, .4, 1.7, .4, 0, 0xf2a900, arm); B(.8, .6, .8, 3.5, .1, 0, 0x777777, arm); lot.mach.push({ ex, arm, kind: 'ex' });
+  const dt2 = new THREE.Group(); dt2.position.set(14, .1, 12); g.add(dt2); B(2.4, 1.2, 5, 0, 1.4, -.6, 0xf2a900, dt2); B(2.4, 1.8, 1.6, 0, 1.6, 2.4, 0xd9534f, dt2); for (const z of [-1.6, 2.2]) for (const s of [-1.2, 1.2]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .4, 10), bodyMat7(0x111111)); w.rotation.z = PI / 2; w.position.set(s, .6, z); dt2.add(w); } lot.mach.push({ dt2, kind: 'dump' });
+  if (T.crane) { const cr = new THREE.Group(); cr.position.set(-13, .1, -12); g.add(cr); B(.8, 26, .8, 0, 13, 0, 0xf2a900, cr); const jib = new THREE.Group(); jib.position.y = 26; cr.add(jib); B(22, .6, .6, 5, 0, 0, 0xf2a900, jib); B(.2, 5, .2, 12, -2.4, 0, 0x333333, jib); lot.mach.push({ cr, jib, kind: 'crane' }); }
+  lot.workers = []; for (let i = 0; i < (T.crane ? 5 : 4); i++) { const p = makePerson({ shirt: 0xff8c00, pants: 0x3a3f4a, hat: 'cap', kind: 'civ' }); p.position.set(rr(-10, 10), .1, rr(-8, 14)); g.add(p); lot.workers.push({ p, tx: rr(-10, 10), tz: rr(-8, 14), ph: Math.random() * 6, hm: 0 }); }
+  const a = lot.x - 7, b = lot.x + 7; rectC(lot.x - T.w / 2, lot.z - T.d / 2, lot.x + T.w / 2, lot.z + T.d / 2, lot.lo + T.h + 1);
+}
+function updateLots7(dt) {
+  const dd = SET.daySpeed / 1440 * dt;
+  for (const lot of PH.lots) {
+    if (lot.state === 'sale' || lot.state === 'empty' || !lot.type) continue;
+    const near = Math.hypot(P.x - lot.x, P.z - lot.z) < 260; lot.g.visible = Math.hypot(P.x - lot.x, P.z - lot.z) < 520;
+    if (lot.state === 'building') {
+      lot.prog = Math.min(1, lot.prog + dd / lot.T.days + (lot.rush ? dd / lot.T.days : 0)); const pr = lot.prog;
+      lot.body.scale.y = clamp(pr * 1.18, .02, 1); lot.body.position.y = .1 + lot.T.h * lot.body.scale.y / 2; if (lot.roofM && pr > .82) { lot.roofM.visible = true; if (lot.T.roof !== 'gable') lot.roofM.position.y = .1 + lot.T.h + .25; } if (pr > .95) lot.dets.visible = true;
+      if (pr >= 1) { lot.state = 'done'; lot.fence.visible = false; for (const w of lot.workers) lot.g.remove(w.p); lot.workers = []; for (const m of lot.mach) { const o = m.ex || m.dt2 || m.cr; if (o) o.visible = false; } lot.roofM.visible = true; lot.dets.visible = true; toast('Construction finished: your ' + lot.T.n + '!', 'good'); }
+      if (near) {
+        for (const w of lot.workers) {
+          w.ph += dt; const p = w.p, dx = w.tx - p.position.x, dz = w.tz - p.position.z, d = Math.hypot(dx, dz);
+          if (w.hm > 0) { w.hm -= dt; animPerson(p, dt, { walk: 0, punch: Math.abs(Math.sin(w.ph * 7)) }); if (w.hm <= 0) { w.tx = rr(-12, 12); w.tz = rr(-10, 16); } }
+          else if (d < .8) { if (Math.abs(p.position.x) < lot.T.w / 2 + 3 && Math.abs(p.position.z) < lot.T.d / 2 + 3) { w.hm = rr(3, 7); p.rotation.y = Math.atan2(-p.position.x, -p.position.z); } else { w.tx = rr(-12, 12); w.tz = rr(-10, 16); } if (w.hm <= 0) { const ang = Math.random() * TAU, rd = Math.max(lot.T.w, lot.T.d) / 2 + 1.5; w.tx = Math.cos(ang) * rd * (lot.T.w / lot.T.d > 1 ? 1 : .8); w.tz = Math.sin(ang) * rd * .8; } }
+          else { const sp = 1.8; p.position.x += dx / d * sp * dt; p.position.z += dz / d * sp * dt; p.rotation.y = Math.atan2(dx, dz); animPerson(p, dt, { walk: .9 }); }
+        }
+        for (const m of lot.mach) { if (m.kind === 'ex') { m.arm.rotation.z = -.4 + Math.sin(G.t * .9) * .5; m.ex.rotation.y = Math.sin(G.t * .3) * .6 - .5; } else if (m.kind === 'crane') m.jib.rotation.y = G.t * .12; }
+      }
+    }
+  }
+  PH.inc7T += dd * 24; if (PH.inc7T >= 3) { PH.inc7T = 0; let tot = 0, names = []; for (const l of PH.lots) if (l.state === 'done') { const v = Math.round(l.T.inc * 3 * (.7 + Math.random() * .6)); tot += v; } if (tot > 0) { addMoney(tot, 'Property income'); PH.income += tot; toast('Customers spent money at your properties: +$' + tot, 'good'); } }
+}
+/* ---------- jobs ---------- */
+function jobTarget7() { const j = PH.job; const pts = j.pts; return pts[j.i]; }
+function startJob7(idx) {
+  const J = JOBS7[idx], a = poiPoint7(); let pts = []; if (J.kind === 'visit') { for (let i = 0; i < 3; i++) pts.push(poiPoint7()); } else { pts = [a, poiPoint7()]; }
+  let dist = 0, px = P.x, pz = P.z; for (const q of pts) { dist += Math.hypot(q.x - px, q.z - pz); px = q.x; pz = q.z; }
+  const spd = J.veh ? 13 : 5.2, lim = dist / spd + 45; PH.job = { def: J, i: 0, pts, t: lim, lim, reward: Math.round((220 + dist * .35) * J.mult / 10) * 10 };
+  if (!PH.beam) { PH.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 90, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false })); scene.add(PH.beam); }
+  toast('Job started: ' + J.name + ' ($' + PH.job.reward + ')', 'good');
+}
+function updateJob7(dt) {
+  const j = PH.job; if (!j) { if (PH.beam) PH.beam.visible = false; return; }
+  const q = j.pts[j.i]; j.t -= dt; PH.beam.visible = true; PH.beam.position.set(q.x, heightAt(q.x, q.z) + 45, q.z); const d = Math.hypot(P.x - q.x, P.z - q.z);
+  const need = j.def.veh && !P.veh; if (need && d < 18) showHint('This job needs a vehicle!'); else if (G.t % 1 < dt) showHint('JOB: ' + j.def.name + ' - ' + (j.def.kind === 'taxi' ? (j.i ? 'Drop off at ' : 'Pick up at ') : j.def.kind === 'visit' ? 'Site ' + (j.i + 1) + '/3 ' : j.i ? 'Deliver to ' : 'Pick up at ') + q.name + ' (' + Math.round(d) + 'm, ' + Math.max(0, Math.round(j.t)) + 's)');
+  if (j.t <= 0) { toast('Job failed: out of time.', 'bad'); showHint(''); PH.job = null; return; }
+  if (d < 8 && !need) { j.i++; if (j.i >= j.pts.length) { const bonus = j.t > j.lim * .4 ? 1.25 : 1; const r = Math.round(j.reward * bonus); addMoney(r, 'Job: ' + j.def.name); toast('Job complete! +$' + r + (bonus > 1 ? ' (fast bonus)' : ''), 'good'); showHint(''); PH.job = null; } else toast('Stage ' + j.i + ' done - next: ' + j.pts[j.i].name); }
+}
+/* ---------- 911 ---------- */
+function call911_7(kind) {
+  let best = null, bd = 1e9; for (const v of vehicles) { if (v === P.veh || !v.mesh) continue; const crashed = v.dead || v.burn > 0 || v.hp < v.maxHp * .5; if (!crashed) continue; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < 90 && d < bd) { bd = d; best = { x: v.x, z: v.z, what: v.burn > 0 ? 'a burning vehicle' : 'a crashed car' }; } }
+  for (const p of peds) { if (!p.dead && p.state !== 'ko') continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 60 && d < bd) { bd = d; best = { x: p.x, z: p.z, what: 'an injured person' }; } }
+  if (!best) { PH.msg = 'Dispatcher: "I don\'t see an emergency near you. Please describe what happened."'; return; }
+  if (kind === 'fire' || (kind === 'police' && best.what.includes('burning'))) try { dispatchFire(best.x, best.z); } catch (e) { }
+  if (kind !== 'fire') try { investigate(best.x, best.z); } catch (e) { }
+  PH.msg = 'Dispatcher: "Units are on the way to ' + best.what + '. Thank you for calling." (You are not a suspect.)'; G.called911 = G.t;
+}
+/* ---------- phone UI ---------- */
+let ph7El = null;
+function ensurePhone7() {
+  if (ph7El) return; ph7El = document.createElement('div'); ph7El.style.cssText = 'position:fixed;right:18px;top:70px;width:330px;background:#0b0f14f5;color:#fff;border:3px solid #2b3440;border-radius:26px;padding:16px 16px 20px;font:600 13px system-ui,sans-serif;z-index:70;display:none;box-shadow:0 10px 40px #000a;max-height:80vh;overflow:auto';
+  document.body.appendChild(ph7El);
+  ph7El.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; phoneAct7(b.dataset.a); e.stopPropagation(); });
+  addEventListener('keydown', e => { if (!PH.open) return; const c = e.code; if (c === 'Escape') { PH.open = false; ph7El.style.display = 'none'; e.stopImmediatePropagation(); } else if (/^Digit[1-9]$/.test(c)) { const b = ph7El.querySelectorAll('[data-a]')[+c.slice(5) - 1 + 4]; if (b) phoneAct7(b.dataset.a); e.stopImmediatePropagation(); } }, true);
+}
+function phoneAct7(a) {
+  const [k, v1, v2] = a.split(':'); const lot = PH.lots[+v1];
+  if (k === 'tab') { PH.tab = +v1; PH.page = 0; PH.msg = ''; }
+  else if (k === 'buy' && lot && !lot.owned) { if (G.money >= lot.price) { addMoney(-lot.price, 'Land purchase'); lot.owned = true; lot.state = 'empty'; lot.sign.material.map = signTexture('OWNED', '#1d6b3a', '#fff', 'Build here'); lot.sign.material.needsUpdate = true; PH.msg = 'You bought the lot for $' + lot.price.toLocaleString() + '. Choose what to build.'; } else PH.msg = 'Not enough money.'; }
+  else if (k === 'sel') { PH.sel = +v1; PH.tab = 1; PH.page = 0; }
+  else if (k === 'col') { PH.col = +v1; }
+  else if (k === 'build' && lot && lot.owned && lot.state === 'empty') { const T = BTYPES[+v2]; if (G.money >= T.cost) { addMoney(-T.cost, 'Construction'); lot.type = T.k; lot.col = PH.col || 0; lot.state = 'building'; lot.prog = 0; buildSite7(lot); PH.msg = 'Construction started! It takes about ' + T.days + ' in-game day(s). Go watch the crew.'; } else PH.msg = 'Need $' + T.cost.toLocaleString() + '.'; }
+  else if (k === 'rush' && lot && lot.state === 'building' && !lot.rush) { const c = Math.round(lot.T.cost * .3); if (G.money >= c) { addMoney(-c, 'Rush crew'); lot.rush = true; PH.msg = 'Extra crew hired: building twice as fast.'; } else PH.msg = 'Need $' + c.toLocaleString(); }
+  else if (k === 'gbuy') { if (PH.garages >= 4) PH.msg = 'You own the max number of garages.'; else if (G.money >= 9000) { addMoney(-9000, 'Garage'); PH.garages++; PH.msg = 'Garage bought: +4 parking slots.'; } else PH.msg = 'Need $9,000.'; }
+  else if (k === 'store') { const v = P.veh; if (!v) PH.msg = 'Get in the car you want to store first.'; else if (PH.stored.length >= PH.garages * 4) PH.msg = 'Garage full - buy another garage.'; else { PH.stored.push({ type: v.type, paint: v.paint, name: v.type }); exitVehicle(); if (!P.veh) { v.remove = true; PH.msg = 'Car stored.'; } else PH.stored.pop(); } }
+  else if (k === 'take') { const s = PH.stored[+v1]; if (s) { const a2 = P.h || 0; const nv = spawnVehicle(s.type, P.x + Math.sin(a2) * 5, P.z + Math.cos(a2) * 5, a2, { paint: s.paint }); nv.owner = 'player'; PH.stored.splice(+v1, 1); PH.msg = 'Car ready outside.'; } }
+  else if (k === 'job') { startJob7(+v1); PH.open = false; ph7El.style.display = 'none'; return; }
+  else if (k === 'jp') { PH.jobPage = Math.max(0, Math.min(Math.floor((JOBS7.length - 1) / 6), PH.jobPage + +v1)); }
+  else if (k === 'quit') { PH.job = null; showHint(''); PH.msg = 'Job cancelled.'; }
+  else if (k === '911') call911_7(v1);
+  renderPhone7();
+}
+function renderPhone7() {
+  const tabs = ['Land', 'Build', 'Garage', 'Jobs', '911']; let h = '<div style="text-align:center;font-size:11px;opacity:.6;margin-bottom:6px">PHONE  -  $' + G.money.toLocaleString() + '</div><div style="display:flex;gap:4px;margin-bottom:10px">';
+  tabs.forEach((t, i) => h += '<div data-a="tab:' + i + '" style="flex:1;text-align:center;padding:6px 0;border-radius:8px;cursor:pointer;background:' + (PH.tab === i ? '#2f7de1' : '#1c2530') + '">' + t + '</div>'); h += '</div>';
+  const btn = (a, t, c) => '<div data-a="' + a + '" style="padding:8px 10px;margin:4px 0;border-radius:8px;cursor:pointer;background:' + (c || '#1c2530') + '">' + t + '</div>';
+  if (PH.tab === 0) { h += '<div style="opacity:.7;font-size:11px;margin-bottom:4px">Land for sale (look for FOR SALE signs near towns)</div>'; PH.lots.forEach((l, i) => { const dist = Math.round(Math.hypot(l.x - P.x, l.z - P.z)); h += l.owned ? btn('sel:' + i, 'Lot ' + (i + 1) + ' - OWNED' + (l.state === 'building' ? ' (building ' + Math.round(l.prog * 100) + '%)' : l.state === 'done' ? ' (' + l.T.n + ')' : ' (empty)') + ' - ' + dist + 'm', '#1d4a2c') : btn('buy:' + i, 'Lot ' + (i + 1) + ' $' + l.price.toLocaleString() + ' - ' + dist + 'm away'); }); }
+  else if (PH.tab === 1) {
+    const l = PH.lots[PH.sel]; if (!l || !l.owned) h += '<div style="opacity:.7">Select one of your lots in the Land tab.</div>'; else if (l.state === 'empty') { h += '<div>Lot ' + (l.id + 1) + ' - choose a building:</div><div style="display:flex;gap:4px;margin:6px 0">'; BCOLS.forEach((c, i) => h += '<div data-a="col:' + i + '" style="flex:1;text-align:center;padding:4px;border-radius:6px;cursor:pointer;background:#' + c[0].toString(16).padStart(6, '0') + ';color:#000;outline:' + ((PH.col || 0) === i ? '2px solid #2f7de1' : 'none') + '">' + c[1] + '</div>'); h += '</div>'; BTYPES.forEach((t, i) => h += btn('build:' + l.id + ':' + i, t.n + ' - $' + t.cost.toLocaleString() + ' (' + t.days + 'd, ~$' + t.inc * 24 + '/day)')); }
+    else if (l.state === 'building') { h += '<div>' + l.T.n + ' under construction: <b>' + Math.round(l.prog * 100) + '%</b></div><div style="height:8px;background:#222;border-radius:4px;margin:6px 0"><div style="height:8px;width:' + Math.round(l.prog * 100) + '%;background:#f2a900;border-radius:4px"></div></div>' + (l.rush ? '' : btn('rush:' + l.id, 'Hire extra crew (2x speed) - $' + Math.round(l.T.cost * .3).toLocaleString(), '#5a3d0a')); }
+    else h += '<div>' + l.T.n + ' is open for business. Income about $' + l.T.inc * 24 + ' per in-game day.</div>';
+  }
+  else if (PH.tab === 2) { h += '<div>Garages owned: ' + PH.garages + ' (' + PH.stored.length + '/' + PH.garages * 4 + ' cars)</div>' + btn('gbuy', 'Buy a garage (+4 slots) - $9,000') + btn('store', 'Store the car I am driving'); PH.stored.forEach((s, i) => h += btn('take:' + i, 'Take out: ' + s.name)); }
+  else if (PH.tab === 3) { if (PH.job) h += '<div>Active: ' + PH.job.def.name + '</div>' + btn('quit', 'Cancel job', '#6a1d1d'); else { h += '<div style="opacity:.7;font-size:11px">' + JOBS7.length + ' jobs available - page ' + (PH.jobPage + 1) + '</div>'; for (let i = PH.jobPage * 6; i < Math.min(JOBS7.length, PH.jobPage * 6 + 6); i++) h += btn('job:' + i, JOBS7[i].name + (JOBS7[i].veh ? ' [car]' : '')); h += '<div style="display:flex;gap:6px">' + btn('jp:-1', '< Prev') + btn('jp:1', 'Next >') + '</div>'; } }
+  else if (PH.tab === 4) { h += '<div style="opacity:.7;font-size:11px;margin-bottom:4px">Report a crash, fire or injured person near you.</div>' + btn('911:police', 'Call Police') + btn('911:fire', 'Call Fire Dept') + btn('911:ems', 'Call Ambulance'); }
+  if (PH.msg) h += '<div style="margin-top:8px;padding:8px;background:#162033;border-radius:8px;font-weight:500">' + PH.msg + '</div>';
+  h += '<div style="margin-top:10px;font-size:10px;opacity:.5;text-align:center">P or Esc to close</div>'; ph7El.innerHTML = h;
+}
+/* ---------- kids, crime, wildlife ---------- */
+const _spawnPed7 = spawnPed;
+spawnPed = function (x, z, kind, o) { if (kind === 'civ' && !(o && o.look) && Math.random() < .09) { o = Object.assign({}, o, { look: { build: .72, w: .82 } }); const p = _spawnPed7(x, z, kind, o); if (p) p.kid = true; return p; } return _spawnPed7(x, z, kind, o); };
+const _dmg7 = damagePed;
+damagePed = function (p, dmg, src, kind, dir) { if (p && p.kid) { p.state = 'flee'; p.t = 8; p.fleeFrom = { x: P.x, z: P.z }; return; } return _dmg7.apply(this, arguments); };
+function updateCrime7(dt) {
+  PH.crimeT -= dt; if (PH.crimeT > 0 || G.mode !== 'play') return; PH.crimeT = 150 + Math.random() * 200;
+  const vic = peds.filter(p => p.kind === 'civ' && !p.kid && !p.dead && !p.akshay && Math.hypot(p.x - P.x, p.z - P.z) > 25 && Math.hypot(p.x - P.x, p.z - P.z) < 90 && p.state !== 'inside');
+  if (!vic.length) return; const v = pick(vic), a = rr(0, TAU), gx = v.x + Math.sin(a) * 2.2, gz = v.z + Math.cos(a) * 2.2;
+  const m = _spawnPed7(gx, gz, 'gang', {}); if (!m) return; m.mugger = true; m.state = 'pause'; m.t = 9; m.h = Math.atan2(v.x - gx, v.z - gz); v.state = 'up'; v.t = 9;
+  setTimeout(() => { try { if (!m.dead) { m.state = 'flee'; m.t = 14; m.fleeFrom = { x: v.x, z: v.z }; } investigate(v.x, v.z); toast('Police dispatched to a robbery near ' + Math.round(Math.hypot(v.x - P.x, v.z - P.z)) + 'm away.'); } catch (e) { } }, 9000);
+  toast('You hear shouting nearby - someone is being mugged!');
+}
+function parkSign7() {
+  const f = N6.falls; if (!f || PH.park) return; PH.park = true;
+  const g = new THREE.Group(); g.position.set(f.ex + 30, heightAt(f.ex + 30, f.ez + 30), f.ez + 30); scene.add(g);
+  const mt = c => new THREE.MeshLambertMaterial({ color: c }), bx = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt(c)); m.position.set(x, y, z); g.add(m); return m; };
+  bx(.5, 5, .5, -3.2, 2.5, 0, 0x5a3a20); bx(.5, 5, .5, 3.2, 2.5, 0, 0x5a3a20); bx(7.4, .5, .5, 0, 5, 0, 0x5a3a20);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.8), new THREE.MeshBasicMaterial({ map: signTexture('SILVER FALLS', '#5a3a20', '#f3e6c4', 'National Park'), side: THREE.DoubleSide })); s.position.set(0, 3.9, 0); g.add(s);
+  bx(6, 3.2, 5, 10, 1.6, -2, 0x6b4a2a); bx(6.6, .5, 5.6, 10, 3.4, -2, 0x3a5a30); bx(1.2, 2, .1, 10, 1, .55, 0x3a2a1a);
+  POIS.push({ kind: 'park', x: g.position.x, z: g.position.z, bx: g.position.x, bz: g.position.z, d: null, name: 'Silver Falls National Park' });
+  for (let k = 0; k < 6; k++) spawnHerd6(f.ex + rr(-120, 120), f.ez + rr(-120, 120), 3);
+  for (let k = 0; k < 4; k++) { const x = f.ex + rr(-150, 150), z = f.ez + rr(-150, 150); if (heightAt(x, z) < .5) continue; const m = makeDeer6(false); m.traverse(o => { if (o.isMesh) o.material.color.setHex(0x3a2a20); }); m.scale.setScalar(1.35); m.position.set(x, heightAt(x, z), z); scene.add(m); DEER6.push({ m, ax: x, az: z, x, z, h: rr(0, TAU), st: 'idle', t: rr(1, 4), tx: x, tz: z, ph: 0, spd: 0, bear: true }); }
+  for (let k = 0; k < 10; k++) { const x = f.ex + rr(-100, 100), z = f.ez + rr(-100, 100); if (heightAt(x, z) < .5) continue; const m = makeDeer6(false); m.traverse(o => { if (o.isMesh) o.material.color.setHex(0xb89a78); }); m.scale.setScalar(.28); m.position.set(x, heightAt(x, z), z); scene.add(m); DEER6.push({ m, ax: x, az: z, x, z, h: rr(0, TAU), st: 'idle', t: rr(1, 4), tx: x, tz: z, ph: 0, spd: 0, rabbit: true }); }
+}
+function updateExtra7(dt) {
+  if (G.mode === 'title') return; ensurePhone7(); if (!PH.init && N6.done) { try { initLots7(); } catch (e) { console.warn('lots', e); PH.init = true; } }
+  if (pressed['KeyP']) { PH.open = !PH.open; ph7El.style.display = PH.open ? 'block' : 'none'; if (PH.open) { try { document.exitPointerLock(); } catch (e) { } renderPhone7(); } }
+  if (PH.open && (G.t * 2 | 0) !== PH.rt) { PH.rt = G.t * 2 | 0; renderPhone7(); }
+  if (G.mode !== 'play') return; updateLots7(dt); updateJob7(dt); updateCrime7(dt); if (N6.falls && !PH.park) { try { parkSign7(); } catch (e) { console.warn('park', e); PH.park = true; } }
+}
+/* ---------- North Liberty, Iowa (inspired by the real town; NOT a 1:1 map) ---------- */
+const NL7 = { done: false, dish: null };
+function initNL7() {
+  NL7.done = true; const d = DISTBY.maple; if (!d) return; const used = [];
+  const spot = (rad, a0, r0, r1) => { try { return findSpot(rad, d.half + r0, d.half + r1, d.x, d.z, 4, (x, z) => !inDistrict(x, z, 0) && used.every(u => Math.hypot(u.x - x, u.z - z) > 90) && POIS.every(q => !(Math.hypot((q.bx !== undefined ? q.bx : q.x) - x, (q.bz !== undefined ? q.bz : q.z) - z) < 60))); } catch (e) { return null; } };
+  const mt = c => new THREE.MeshLambertMaterial({ color: c }), mk = (g, w, h, dd, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mt(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const poi = (x, z, name, kind) => POIS.push({ kind: kind || 'park', x, z, bx: x, bz: z, d: null, name });
+  // welcome sign
+  { const s = spot(8, 0, 6, 120); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, heightAt(s.x, s.z), s.z); scene.add(g); mk(g, .4, 4, .4, -3.5, 2, 0, 0x6a4a2a); mk(g, .4, 4, .4, 3.5, 2, 0, 0x6a4a2a); const sg = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), new THREE.MeshBasicMaterial({ map: signTexture('WELCOME TO NORTH LIBERTY', '#1d4a2c', '#ffffff', 'Iowa  -  Pop. 20,479'), side: THREE.DoubleSide })); sg.position.set(0, 3, 0); g.add(sg); } }
+  // community center + library + aquatic park
+  { const s = spot(45, 0, 20, 260); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, 0, s.z); scene.add(g); const lo = levelBase(g, 80, 0x2f5224), y0 = .1;
+      mk(g, 40, 9, 18, 0, y0 + 4.5, -10, 0xd9cdb4); mk(g, 41, 1, 19, 0, y0 + 9.5, -10, 0x4a4f58); mk(g, 18, 6, .3, -8, y0 + 3.2, -.9, 0x9ac8e8); mk(g, 6, 3.4, .3, 10, y0 + 1.8, -.9, 0x3a2a1a);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(14, 2), new THREE.MeshBasicMaterial({ map: signTexture('COMMUNITY CENTER', '#1f3a6a', '#fff', 'Library  -  Aquatic Park  -  City Hall'), side: THREE.DoubleSide })); sg.position.set(0, y0 + 8, -.7); g.add(sg);
+      mk(g, 26, .5, 16, 4, y0 + .15, 22, 0x2f9fd8); mk(g, 27, .8, .5, 4, y0 + .5, 14, 0xe8e2d0); mk(g, 27, .8, .5, 4, y0 + .5, 30, 0xe8e2d0); const sl = mk(g, 1.6, .5, 9, 16, y0 + 3, 20, 0xe74c3c); sl.rotation.x = .5; mk(g, 1.2, 5, 1.2, 16, y0 + 2.5, 15, 0x888888);
+      rectC(s.x - 20, s.z - 19, s.x + 20, s.z - 1, lo + 10); poi(s.x, s.z - 10, 'North Liberty Community Center', 'library'); } }
+  // Penn Meadows Park: pond, trees, loop trail
+  { const s = spot(50, 0, 40, 320); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, 0, s.z); scene.add(g); const lo = levelBase(g, 100, 0x2f5224);
+      const pond = new THREE.Mesh(new THREE.CircleGeometry(16, 28), new THREE.MeshBasicMaterial({ color: 0x4a90b8, transparent: true, opacity: .9 })); pond.rotation.x = -PI / 2; pond.position.set(0, .22, 0); g.add(pond);
+      const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU; pts.push([s.x + Math.cos(a) * 23, s.z + Math.sin(a) * 23]); } const tr = trailMesh(pts, 2.4, 0xc9b88a); tr.position.y = lo - heightAt(s.x + 23, s.z) + .1;
+      for (let i = 0; i < 14; i++) { const a = rr(0, TAU), r = rr(28, 46); const t = new THREE.Group(); t.position.set(Math.cos(a) * r, .1, Math.sin(a) * r); g.add(t); mk(t, .6, 3, .6, 0, 1.5, 0, 0x6a4a2a); const c = mk(t, 4, 3.4, 4, 0, 4.2, 0, [0x3f7a3a, 0x5a8a3a, 0xb8862a][i % 3]); c.rotation.y = rr(0, 3); }
+      for (let i = 0; i < 4; i++) mk(g, 2, .5, .6, Math.cos(i * 1.57 + .8) * 21, .5, Math.sin(i * 1.57 + .8) * 21, 0x7a5a3a);
+      mk(g, 8, 3, 6, 36, 1.6, -30, 0xc9a46a); poi(s.x, s.z, 'Penn Meadows Park', 'park'); } }
+  // water tower
+  { const s = spot(10, 0, 8, 160); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, heightAt(s.x, s.z), s.z); scene.add(g); for (const [x, z] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) mk(g, .6, 26, .6, x, 13, z, 0x9a9a9a); const tank = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 9, 20), mt(0xd9dde2)); tank.position.y = 30; g.add(tank); const cap = new THREE.Mesh(new THREE.ConeGeometry(7, 3, 20), mt(0xd9dde2)); cap.position.y = 36; g.add(cap); const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 3), new THREE.MeshBasicMaterial({ map: signTexture('NORTH LIBERTY', '#2a5da8', '#fff'), side: THREE.DoubleSide })); sg.position.set(0, 30, 7.05); g.add(sg); const s2 = sg.clone(); s2.rotation.y = PI; s2.position.z = -7.05; g.add(s2); rectC(s.x - 3.6, s.z - 3.6, s.x + 3.6, s.z + 3.6, heightAt(s.x, s.z) + 40); } }
+  // Very Long Baseline Array radio telescope dish (NE of town, off Mehaffey Bridge Rd in the real town)
+  { const s = spot(25, 0, 260, 520); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, 0, s.z); scene.add(g); const lo = levelBase(g, 40, 0x2f5224); mk(g, 5, 2, 5, 0, 1.1, 0, 0x888888);
+      const pivot = new THREE.Group(); pivot.position.y = 10; g.add(pivot); mk(g, 1.8, 20, 1.8, 0, 10, 0, 0xdddddd); const dish = new THREE.Mesh(new THREE.SphereGeometry(12.5, 28, 10, 0, TAU, 0, .62), new THREE.MeshLambertMaterial({ color: 0xf2f2f2, side: THREE.DoubleSide })); dish.rotation.x = PI + .6; dish.position.y = 9; pivot.add(dish); mk(pivot, .4, 9, .4, 0, 14.5, 0, 0x777777).rotation.x = .3;
+      NL7.dish = pivot; rectC(s.x - 3, s.z - 3, s.x + 3, s.z + 3, lo + 20); poi(s.x, s.z, 'VLBA Radio Telescope', 'park'); } }
+  // Liberty High School sign + stadium field
+  { const s = spot(50, 0, 40, 340); if (s) { used.push(s); const g = new THREE.Group(); g.position.set(s.x, 0, s.z); scene.add(g); const lo = levelBase(g, 100, 0x2f5224);
+      mk(g, 50, 7, 20, 0, 3.6, -30, 0xb8553a); mk(g, 51, .8, 21, 0, 7.4, -30, 0x4a4f58); const sg = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.4), new THREE.MeshBasicMaterial({ map: signTexture('LIBERTY HIGH SCHOOL', '#7a1d1d', '#fff', 'Home of the Lightning'), side: THREE.DoubleSide })); sg.position.set(0, 6, -19.6); g.add(sg);
+      mk(g, 40, .15, 28, 0, .2, 20, 0x3e8a3a); for (let i = 0; i < 9; i++) mk(g, .3, .02, 28, -16 + i * 4, .3, 20, 0xffffff); for (let r = 0; r < 4; r++) mk(g, 36, .5, .8, 0, .4 + r * .5, 36 + r * .8, 0x9a9fa6);
+      rectC(s.x - 25, s.z - 40, s.x + 25, s.z - 20, lo + 8); poi(s.x, s.z - 25, 'Liberty High School', 'school'); } }
+}
+let nlT7 = 0;
+function updateNL7(dt) { if (G.mode !== 'play') return; if (!NL7.done && N6.done) { try { initNL7(); } catch (e) { console.warn('NL', e); NL7.done = true; } } if (NL7.dish) NL7.dish.rotation.y += dt * .05; }
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
    ===================================================================== */
@@ -4598,7 +4807,7 @@ function loadStep(dt) {
 function initScene2() { makeTextures(); makeMaterials(); initParticles(); initTracers(); initWorldMap(); P.mesh = makePerson({ shirt: 0xe8e2d4, pants: 0x2b3445, skin: 0xc68642, hair: 0x1b1410 }); scene.add(P.mesh); P.mesh.userData.P.hold.add(makeWeaponMesh('pistol')); P.wmesh = P.mesh.userData.P.hold.children[0]; initSkis(); initLifts(); initResortPois(); water.material.map = TEX.water; water.material.needsUpdate = true; applySettings(); }
 function updateGame(dt) {
   G.t += dt; G.time += dt * SET.daySpeed; if (G.time > 100000) G.time -= 1440 * 60;
-  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
+  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
   // wanted decay
   if (G.wanted > 0) { if (G.copSees) G.lastSeen = G.t; else if (G.t - G.lastSeen > 18) { G.wanted--; G.lastSeen = G.t; toast(G.wanted ? 'Wanted level lowered' : 'Wanted level cleared', 'good'); } }
   updateCamera(dt); updateChunks(P.x, P.z, G.ov ? 3 : 4.5); updateParticles(dt); updateTracers(dt); updateEnvironment(dt); updateBeam(G.t);
