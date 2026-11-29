@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sunset Outlaws</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&display=swap">
@@ -285,7 +284,7 @@ const DIST = [
   { id: 'pine',     name: 'Pinecrest',     x: -392,  z: -792,  half: 170, sp: 85, rw: 14, kind: 'town',   biome: 1 },
   { id: 'brack',    name: 'Brackwater',    x: 80,    z: 1536,  half: 170, sp: 85, rw: 12, kind: 'town',   biome: 2 },
   { id: 'ridge',    name: 'Ridgeview',     x: -72,   z: -1472, half: 170, sp: 85, rw: 14, kind: 'town',   biome: 3 },
-  { id: 'maple',    name: 'North Liberty',  x: 1016,  z: -488,  half: 200, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
+  { id: 'maple',    name: 'North Liberty',  x: 1016,  z: -488,  half: 400, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
 ];
 for (const d of DIST) { d.x0 = d.x - d.half; d.z0 = d.z - d.half; d.n = Math.round(2 * d.half / d.sp); }
 const DISTBY = {}; for (const d of DIST) DISTBY[d.id] = d;
@@ -688,7 +687,7 @@ function blockTypeFor(d, i, j) {
     return r < .1 ? 'plaza' : r < .18 ? 'shops' : r < .3 ? 'apartments' : r < .38 ? 'playground' : 'houses';
   }
   if (d.id === 'dust' && k === '2,3') return 'club';
-  if (d.kind === 'suburb') { const S = { '1,1': 'gas', '3,3': 'gun', '2,2': 'mart', '3,1': 'park', '0,4': 'fire', '4,4': 'construction', '2,4': 'playground', '4,1': 'apartments', '1,3': 'bank' }; return S[k] || 'houses'; }
+  if (d.kind === 'suburb') { const S = { '4,0': 'school9', '1,1': 'gas', '3,3': 'gun', '2,2': 'mart', '3,1': 'park', '0,4': 'fire', '4,4': 'construction', '2,4': 'playground', '4,1': 'apartments', '1,3': 'bank', '6,2': 'mart', '7,4': 'gas', '8,2': 'restaurant', '3,5': 'restaurant', '6,5': 'park', '8,7': 'playground', '2,7': 'apartments', '7,7': 'apartments', '5,8': 'park', '1,6': 'restaurant', '6,9': 'mart' }; return S[k] || 'houses'; }
   const S = { '1,3': 'gas', '2,2': 'mart', '2,1': 'park', '3,3': d.id === 'dust' ? 'construction' : 'houses', '1,2': 'bank', '0,1': 'playground', '3,1': 'restaurant' }; return S[k] || 'houses';
 }
 function shopSpot(kind, bx, bz) { // standing point in front of the counter
@@ -926,6 +925,7 @@ function buildBlock(ch, d, bk, rn) {
   else if (type === 'library') buildLibrary(ch, rn, d, bx, bz, y);
   else if (type === 'garage') buildGarage(ch, rn, d, bx, bz, y);
   else if (type === 'playground') buildPlayground(ch, rn, d, bx, bz, B, y);
+  else if (type === 'school9') { const sy = bz - h2 + 4; enterable(ch, rn, bx - 28, sy, bx + 28, sy + 18, 9, 'concrete', vc(0xc08060)); }
   else if (type === 'construction') buildConstruction(ch, rn, d, bx, bz, B, y);
   else if (type === 'houses') {
     for (let sx = -1; sx <= 1; sx += 2) for (let sz = -1; sz <= 1; sz += 2) {
@@ -1814,7 +1814,7 @@ function aiVehicle(v, dt) {
     }
     if (ai.turnT > 0) ai.turnT -= dt;
     const dr = ai.dir, a2 = ai.ax; const h0 = a2 === 'x' ? (dr > 0 ? PI / 2 : -PI / 2) : (dr > 0 ? 0 : PI), latTarget = a2 === 'z' ? ai.line - dr * 4 : ai.line + dr * 4, lat = a2 === 'z' ? v.x : v.z, detOn = ai.det && ai.det.t > 0, e = latTarget + (detOn ? ai.det.side * 3.8 * (a2 === 'z' ? Math.cos(h0) : -Math.sin(h0)) : 0) - lat, sgn = a2 === 'z' ? dr : -dr; if (detOn) ai.det.t -= dt;
-    let dh = clamp(e * .1 * sgn, -.9, .9); const want = h0 + dh; let spd = ai.cruise * (ai.panic > 0 ? 1.4 : 1); if (distI < 14 && ai.turnT <= 0) spd = Math.min(spd, 7);
+    let dh = clamp(e * .1 * sgn, -.9, .9); const want = h0 + dh; let spd = ai.cruise * (ai.panic > 0 ? 1.4 : 1); if (distI < 14 && ai.turnT <= 0) spd = Math.min(spd, 7); if (typeof tlState === 'function' && distI > 8 && distI < 42) { const tix = ax === 'z' ? ai.line : ic, tiz = ax === 'z' ? ic : ai.line; if (tlState(tix, tiz, ax) !== 'g') spd = Math.min(spd, Math.max(0, (distI - 9) * 1.3)); }
     const gap = vehicleAhead(v, 7 + v.speed * 1.1, detOn ? 1.1 : 2.1); if (detOn) spd = Math.min(spd, 9); if (gap < 7 + v.speed) spd = Math.min(spd, Math.max(0, (gap - 3) * 1.6));
     if (gap < 2.4 && !detOn && v.stuck > 1.2) { const fx = Math.sin(v.h), fz = Math.cos(v.h), rx = Math.cos(v.h), rz = -Math.sin(v.h); let sideOk = [-1, 1].filter(sd => !vehicles.some(u => { if (u === v || u.dead && false) return false; const dx = u.x - v.x, dz = u.z - v.z, ah = dx * fx + dz * fz, lt = dx * rx + dz * rz; return ah > -6 && ah < 32 && Math.abs(lt - sd * 3.8) < 2.6 && (u.speed || 0) * 1 > -1 && !(Math.abs(u.speed) < .3 && ah < 3); })); if (sideOk.length) { ai.det = { t: 4.5, side: sideOk[0] }; v.stuck = 0; } }
     if (gap < 2.4) { v.brake = 1; v.throttle = 0; v.steerIn = 0; if (dp < 25 && Math.random() < .004) sndHorn(v.x, v.y, v.z); v.stuck += dt; return; }
@@ -3880,14 +3880,8 @@ function initRamps() {
   if (!ELEV || ELEV.off || RAMPS) return; RAMPS = true;
   const top = ELEV.h + .6, gy = GROUND + .1, dummy = { disposed: false };
   FLOORS.push({ ch: dummy, x0: ELEV.x0, x1: ELEV.x1, z0: ELEV.z - 7.3, z1: ELEV.z + 7.3, ya: top, yb: top });
-  // taper both ends of the elevated highway down to ground level so it never just stops
-  for (const sg of [-1, 1]) {
-    const LL = 190, xa = sg > 0 ? ELEV.x1 : ELEV.x0 - LL, xb = xa + LL, mt2 = new THREE.MeshLambertMaterial({ color: 0x4a4c52 });
-    FLOORS.push({ ch: dummy, x0: xa, x1: xb, z0: ELEV.z - 7.3, z1: ELEV.z + 7.3, ya: sg > 0 ? top : gy, yb: sg > 0 ? gy : top, rampX: true });
-    const L2 = Math.hypot(LL, top - gy), th2 = Math.atan2(top - gy, LL), m2 = new THREE.Mesh(new THREE.BoxGeometry(L2, .7, 14.6), mt2); m2.position.set((xa + xb) / 2, (top + gy) / 2 - .35, ELEV.z); m2.rotation.z = sg > 0 ? -th2 : th2; scene.add(m2);
-    for (const sz of [-7.3, 7.3]) { const w = new THREE.Mesh(new THREE.BoxGeometry(L2, 1, .3), new THREE.MeshLambertMaterial({ color: 0xbdbdbd })); w.position.set((xa + xb) / 2, (top + gy) / 2 + .2, ELEV.z + sz); w.rotation.z = m2.rotation.z; scene.add(w); }
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(14.6, .5, 14.6), mt2); cap.position.set(sg > 0 ? xb + 5 : xa - 5, gy - .15, ELEV.z); scene.add(cap);
-  }
+  // both ends of the elevated highway wind down in a compact square spiral instead of a long straight taper
+  for (const sg of [-1, 1]) spiral8(sg, top, gy, dummy);
   const mat = new THREE.MeshLambertMaterial({ color: 0x4a4c52 }), Lg = 170;
   const dd = ELEV.d, snap = v => dd.x0 + Math.round((v - dd.x0) / dd.sp) * dd.sp, rw = Math.min(8, dd.rw - 3), hw = rw / 2;
   for (const [rx, sg] of [[snap(dd.x - 300), 1], [snap(dd.x + 260), -1]]) {
@@ -3962,6 +3956,25 @@ function growSwamp2() {
     const nT = 5 + ((Math.random() * 4) | 0); for (let k = 0; k < nT; k++) { const a = rr(0, TAU), r = p.r * rr(1.1, 1.7), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y0 = heightAt(x, z); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.3, .5, 6, 6), cat); tr.position.set(x, y0 + 3, z); tr.rotation.z = rr(-.1, .1); g.add(tr); for (let q = 0; q < 3; q++) { const l = new THREE.Mesh(new THREE.SphereGeometry(rr(2, 3.2), 7, 5), mat3([0x3a5a2a, 0x2f4f24, 0x486a30][q])); l.position.set(x + rr(-1.4, 1.4), y0 + 6 + rr(0, 1.6), z + rr(-1.4, 1.4)); l.scale.y = .65; g.add(l); } }
   }
   const mist = new THREE.Mesh(new THREE.CylinderGeometry(1100, 1100, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xd4ead6, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false })); mist.position.set(-100, 3, 1300); scene.add(mist);
+}
+
+function spiral8(sg, top, gy, dummy) {
+  const LEG = 46, HW = 4.2, q = (top - gy) / 4, mt = new THREE.MeshLambertMaterial({ color: 0x4a4c52 }), wm = new THREE.MeshLambertMaterial({ color: 0xbdbdbd }), pm = new THREE.MeshLambertMaterial({ color: 0x8f8f92 });
+  let x = sg > 0 ? ELEV.x1 : ELEV.x0, z = ELEV.z, h = top; const legs = [[sg, 0], [0, 1], [-sg, 0], [0, 1]];
+  for (const [dx, dz] of legs) {
+    const nx = x + dx * LEG, nz = z + dz * LEG, h2 = h - q, th = Math.atan(q / LEG), L = Math.hypot(LEG, q);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(dx ? L : HW * 2, .7, dx ? HW * 2 : L), mt); m.position.set((x + nx) / 2, (h + h2) / 2 - .35, (z + nz) / 2);
+    if (dx) m.rotation.z = dx > 0 ? -th : th; else m.rotation.x = th; scene.add(m);
+    for (const s2 of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(dx ? L : .3, 1, dx ? .3 : L), wm); w.position.set(m.position.x + (dx ? 0 : s2 * HW), m.position.y + .55, m.position.z + (dx ? s2 * HW : 0)); w.rotation.copy(m.rotation); scene.add(w); }
+    if (h2 > 3) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, (h + h2) / 2 - gy, 1.4), pm); p.position.set(m.position.x, gy + ((h + h2) / 2 - gy) / 2 - .4, m.position.z); scene.add(p); }
+    const xa = Math.min(x, nx) - (dx ? 0 : HW), xb = Math.max(x, nx) + (dx ? 0 : HW), za = Math.min(z, nz) - (dx ? HW : 0), zb = Math.max(z, nz) + (dx ? HW : 0);
+    if (dx) FLOORS.push({ ch: dummy, x0: xa, x1: xb, z0: za, z1: zb, ya: dx > 0 ? h : h2, yb: dx > 0 ? h2 : h, rampX: true });
+    else FLOORS.push({ ch: dummy, x0: xa, x1: xb, z0: za, z1: zb, ya: h, yb: h2, ramp: true });
+    // corner landing
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(HW * 2 + .2, .7, HW * 2 + .2), mt); pad.position.set(nx, h2 - .35, nz); scene.add(pad); FLOORS.push({ ch: dummy, x0: nx - HW, x1: nx + HW, z0: nz - HW, z1: nz + HW, ya: h2, yb: h2 });
+    x = nx; z = nz; h = h2;
+  }
+  const sgn = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.6), new THREE.MeshBasicMaterial({ map: signTexture('HWY ENTRANCE', '#1e6b3a', '#ffffff', 'Elevated Hwy  (spiral)'), side: THREE.DoubleSide })); sgn.position.set(x, gy + 4.5, z + 8); scene.add(sgn);
 }
 // n_extra3: military base, Marco's island, baseball field, park rides/staff/parking, wanted posters, cannonball
 const X3 = { init: false };
@@ -4200,7 +4213,7 @@ function placeShops() {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ map: signTexture('GRAND SUNSET HOTEL', '#3a2a14', '#ffd166', '5 stars') })); sg.position.set(0, 12, 8.3); g.add(sg); mkBox(g, 14, .5, 10, 0, 5.5, 14, 0x3a2a14, false); mkBox(g, .5, 5.5, .5, -6, 2.75, 18.5, 0xd4af37, false); mkBox(g, .5, 5.5, .5, 6, 2.75, 18.5, 0xd4af37, false);
     const dr = spawnPed(sp.x, sp.z + 12, 'civ', { look: { shirt: 0x7a1d1d, pants: 0x111111 } }); dr.state = 'post'; dr.t = 99999; dr.hx = sp.x; dr.hz = sp.z + 12;
     addShop({ x: sp.x, z: sp.z + 12, name: 'GRAND SUNSET HOTEL - Rooms', poi: 'hotel', kind: 'hotel', items: [{ n: 'Standard Room (sleep to morning)', p: 120, sleep: 1 }, { n: 'Suite (sleep + full health)', p: 350, sleep: 2 }] }); } }
-  for (let k = 0; k < 2; k++) { const sp = spotNear(36, 7 + k); if (sp) { try { buildApartments(sp, k ? 'Palm Court Apartments' : 'Sunset Heights'); } catch (e) { console.warn('apt', e); } } }
+  for (let k = 0; k < 2; k++) { const sp = spotNear(36, 7 + k); if (sp) { try { buildApartments4(sp, k ? 'Palm Court Apartments' : 'Sunset Heights'); } catch (e) { console.warn('apt', e); } } }
   // semi trucks parked
   for (let i = 0; i < 4; i++) { const sp = spotNear(14, 5 + i); if (!sp) continue; const g = new THREE.Group(); g.position.set(sp.x, heightAt(sp.x, sp.z) + .2, sp.z); g.rotation.y = rr(0, TAU); scene.add(g); const c = [0xc0302a, 0x2a5aa0, 0x2a2a2a, 0xe0c030][i]; mkBox(g, 2.6, 2.4, 2.6, 0, 1.8, 7, c, false); mkBox(g, 2.4, 1.4, .1, 0, 2.4, 8.35, 0x9fd4ee, false); mkBox(g, 2.6, 3, 11, 0, 2.2, -1, 0xe8e8e8, false); mkBox(g, 2.5, .6, 17, 0, .7, 1, 0x222222, false); for (const z of [-5, -3.6, 5.5]) for (const sx of [-1.4, 1.4]) mkBox(g, .4, 1.1, 1.1, sx, .6, z, 0x111111, false); const yy = g.rotation.y, cs = Math.cos(yy), sn = Math.sin(yy); rectC(sp.x - 3, sp.z - 3, sp.x + 3, sp.z + 3, 4); POIS.push({ kind: 'truck', x: sp.x, z: sp.z, bx: sp.x, bz: sp.z, d: null, name: 'Truck Stop' }); }
 }
@@ -4216,7 +4229,7 @@ function updateExtra4(dt) {
 }
 function hotelMenu(s) { s.items.forEach(it => { it.n = it.n; }); openMenu(s); }
 // ---- apartment buildings (lobby + 6 furnished units), shopping carts, bike kicks ----
-function buildApartments(sp, name) {
+function buildApartments4(sp, name) {
   const g = shell2(sp, 46, 26); const W = 46, D = 26, hw = W / 2, hd = D / 2, y0 = 0;
   const wallC = 0xe9e1d2; const T = .4;
   // outer walls (door gap on front +z)
@@ -4722,6 +4735,180 @@ function initNL7() {
 }
 let nlT7 = 0;
 function updateNL7(dt) { if (G.mode !== 'play') return; if (!NL7.done && N6.done) { try { initNL7(); } catch (e) { console.warn('NL', e); NL7.done = true; } } if (NL7.dish) NL7.dish.rotation.y += dt * .05; }
+/* ---------- v41: traffic lights, street names, docks + moored boats, spiral highway entrances ---------- */
+const TL8 = { pool: [], t: 0, cache: {} };
+const NSN8 = ['Jones Blvd', 'Zeller St', 'Kansas Ave', 'Dubuque St', 'Hwy 965', 'Front St', 'Scales Bend Rd', 'Mehaffey Bridge Rd', 'Coral Ridge Ave', 'Juniper St', 'Naples Ave'];
+const EWN8 = ['Forevergreen Rd', 'Penn St', 'Cherry St', 'Walnut St', 'Chestnut St', 'Oakdale Blvd', 'Lake Rd', 'Park Rd', 'Kelsey Ln', 'Dempster Dr', 'Cross Park Rd'];
+// signal phase for the intersection at (ix,iz); ax = axis the car travels along ('z' = north/south)
+function tlState(ix, iz, ax) {
+  const off = ((Math.round(ix / 10) * 7 + Math.round(iz / 10) * 13) % 5 + 5) % 5 * 5, ph = (G.t + off) % 26;
+  if (ax === 'z') return ph < 11 ? 'g' : ph < 13 ? 'y' : 'r';
+  return ph < 13 ? 'r' : ph < 24 ? 'g' : 'y';
+}
+function tlInit8() {
+  const lit = { r: new THREE.MeshBasicMaterial({ color: 0xff2a1a }), y: new THREE.MeshBasicMaterial({ color: 0xffc21a }), g: new THREE.MeshBasicMaterial({ color: 0x2aff5a }) };
+  const dim = { r: new THREE.MeshBasicMaterial({ color: 0x3a0c08 }), y: new THREE.MeshBasicMaterial({ color: 0x3a2e08 }), g: new THREE.MeshBasicMaterial({ color: 0x0a3a16 }) };
+  TL8.lit = lit; TL8.dim = dim; const dark = new THREE.MeshLambertMaterial({ color: 0x2a2c30 }), gm = new THREE.SphereGeometry(.36, 8, 6);
+  for (let i = 0; i < 40; i++) {
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(.28, 7, .28), dark); p.position.y = 3.5; g.add(p);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, 3.4), dark); arm.position.set(0, 6.6, 1.7); g.add(arm);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(.6, 2.2, .6), dark); hd.position.set(0, 6.3, 3.2); g.add(hd);
+    const lamps = []; [[.8, 'r'], [0, 'y'], [-.8, 'g']].forEach(([dy, k]) => { const m = new THREE.Mesh(gm, dim[k]); m.position.set(0, 6.3 + dy, 3.2); m.scale.set(1, 1, 1); g.add(m); lamps.push([m, k]); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .9), new THREE.MeshBasicMaterial({ color: 0x1c5a34, side: THREE.DoubleSide })); sg.position.set(0, 7.6, 0); sg.visible = false; g.add(sg);
+    TL8.pool.push({ g, lamps, sg, ix: 0, iz: 0, ax: 'z' });
+  }
+}
+function tlSign8(a, b) { const k = a + '|' + b; return TL8.cache[k] || (TL8.cache[k] = signTexture(a, '#1c5a34', '#ffffff', b)); }
+function updateTL8(dt) {
+  if (!TL8.pool.length) tlInit8(); TL8.t -= dt; const refresh = TL8.t <= 0; if (refresh) TL8.t = .35;
+  if (refresh) {
+    let n = 0;
+    for (const d of DIST) {
+      if (Math.abs(P.x - d.x) > d.half + 70 || Math.abs(P.z - d.z) > d.half + 70) continue;
+      const i0 = Math.round((P.x - d.x0) / d.sp), j0 = Math.round((P.z - d.z0) / d.sp), q = d.rw / 2 + 1.6;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const i = i0 + di, j = j0 + dj; if (i < 0 || i > d.n || j < 0 || j > d.n) continue;
+        const ix = d.x0 + i * d.sp, iz = d.z0 + j * d.sp;
+        for (const [sx, sz] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+          if (n >= TL8.pool.length) break; const o = TL8.pool[n++]; o.g.visible = true; o.g.position.set(ix + sx * q, GROUND + .05, iz + sz * q);
+          o.ix = ix; o.iz = iz; o.ax = sx * sz > 0 ? 'z' : 'x'; o.g.rotation.y = Math.atan2(-sx, -sz) + (o.ax === 'z' ? 0 : 0);
+          if (d.id === 'maple') { o.sg.visible = true; o.sg.material.map = tlSign8(NSN8[i % NSN8.length], EWN8[j % EWN8.length]); o.sg.material.color.set(0xffffff); o.sg.material.needsUpdate = true; o.sg.rotation.y = 0; } else o.sg.visible = false;
+        }
+      }
+    }
+    for (let k = n; k < TL8.pool.length; k++) TL8.pool[k].g.visible = false; TL8.n = n;
+  }
+  for (let k = 0; k < (TL8.n || 0); k++) { const o = TL8.pool[k]; if (!o.g.visible) continue; const st = tlState(o.ix, o.iz, o.ax); for (const [m, kk] of o.lamps) m.material = kk === st ? TL8.lit[kk] : TL8.dim[kk]; }
+}
+/* ---------- docks ---------- */
+const DK8 = { list: [], built: false, t: 0 };
+function findShores8() {
+  const out = [];
+  for (const d of DIST) {
+    for (const [ax, sg] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) {
+      const off = (d.id === 'valencia' ? -90 : 0);
+      let prev = 1;
+      for (let r = d.half + 40; r < 1800; r += 12) {
+        const x = ax === 'x' ? d.x + sg * r : d.x + off, z = ax === 'z' ? d.z + sg * r : d.z + off, h = heightAt(x, z);
+        if (h < -1.2 && prev > -.2) { out.push({ d, ax, sg, r, x, z }); break; } prev = h;
+      }
+    }
+  }
+  return out.sort((a, b) => a.r - b.r);
+}
+function buildDock8(s) {
+  const g = new THREE.Group(); scene.add(g); const dummy = { disposed: false }, wood = new THREE.MeshLambertMaterial({ color: 0x8a6a40 }), wood2 = new THREE.MeshLambertMaterial({ color: 0x5e4528 });
+  const ux = s.ax === 'x' ? s.sg : 0, uz = s.ax === 'z' ? s.sg : 0, len = 64, DY = 1.0, W = 5;
+  // walk inward to find the true shoreline (first water point along the pier axis)
+  let t0 = 0; for (let t = -40; t < 60; t += 2) { if (heightAt(s.x + ux * t, s.z + uz * t) < -.3) { t0 = t; break; } }
+  const sx = s.x + ux * (t0 - 8), sz = s.z + uz * (t0 - 8), L = len + 8, cx = sx + ux * L / 2, cz = sz + uz * L / 2;
+  const bx = (w, h, dd, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m || wood); q.position.set(x, y, z); g.add(q); return q; };
+  const deckW = s.ax === 'x' ? L : W, deckD = s.ax === 'x' ? W : L;
+  bx(deckW, .35, deckD, cx, DY - .17, cz);
+  for (let t = 2; t < L; t += 6) { const px = sx + ux * t, pz = sz + uz * t; for (const k of [-1, 1]) { const lx = px + (s.ax === 'x' ? 0 : k * (W / 2 - .3)), lz = pz + (s.ax === 'z' ? 0 : k * (W / 2 - .3)); bx(.45, 4.6, .45, lx, DY - 2.5, lz, wood2); bx(.15, .9, .15, lx, DY + .45, lz, wood2); } }
+  // T-head platform at the end + two finger piers
+  const ex = sx + ux * L, ez = sz + uz * L, hl = 26;
+  const tw = s.ax === 'x' ? W : hl, td = s.ax === 'x' ? hl : W; bx(tw, .35, td, ex, DY - .17, ez);
+  FLOORS.push({ ch: dummy, x0: Math.min(sx, sx + ux * L) - (s.ax === 'x' ? 0 : W / 2), x1: Math.max(sx, sx + ux * L) + (s.ax === 'x' ? 0 : W / 2), z0: Math.min(sz, sz + uz * L) - (s.ax === 'z' ? 0 : W / 2), z1: Math.max(sz, sz + uz * L) + (s.ax === 'z' ? 0 : W / 2), ya: DY, yb: DY });
+  FLOORS.push({ ch: dummy, x0: ex - tw / 2, x1: ex + tw / 2, z0: ez - td / 2, z1: ez + td / 2, ya: DY, yb: DY });
+  // lamp posts
+  for (const t of [10, 30, 50]) { const px = sx + ux * t, pz = sz + uz * t; bx(.18, 3.6, .18, px, DY + 1.8, pz, wood2); const lm = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1b0 })); lm.position.set(px, DY + 3.7, pz); g.add(lm); }
+  // marina sign + boat shed on land end
+  const sgn = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.6), new THREE.MeshBasicMaterial({ map: signTexture('MARINA', '#12456e', '#ffffff', 'Boat Slips'), side: THREE.DoubleSide })); sgn.position.set(sx + ux * 2, DY + 4.4, sz + uz * 2); sgn.rotation.y = s.ax === 'x' ? PI / 2 : 0; g.add(sgn);
+  bx(.3, 4.4, .3, sx + ux * 2 + (s.ax === 'z' ? -3 : 0), DY + 2.2, sz + uz * 2 + (s.ax === 'x' ? -3 : 0), wood2); bx(.3, 4.4, .3, sx + ux * 2 + (s.ax === 'z' ? 3 : 0), DY + 2.2, sz + uz * 2 + (s.ax === 'x' ? 3 : 0), wood2);
+  // moored-boat slots
+  const slots = [], hd = Math.atan2(ux, uz); for (const t of [22, 36, 50]) for (const k of [-1, 1]) { const off = k * (W / 2 + 2.6); slots.push({ x: sx + ux * t + (s.ax === 'z' ? off : 0), z: sz + uz * t + (s.ax === 'x' ? off : 0), h: hd, v: null, jet: (t + k) % 3 === 0 }); }
+  for (const k of [-1, 1]) slots.push({ x: ex + (s.ax === 'x' ? ux * 6 : k * 8), z: ez + (s.ax === 'z' ? uz * 6 : k * 8), h: hd, v: null });
+  const dk = { x: ex, z: ez, slots, name: s.d.name + ' Marina' }; DK8.list.push(dk);
+  POIS.push({ kind: 'park', x: sx, z: sz, bx: sx, bz: sz, d: null, name: dk.name });
+}
+function updateDocks8(dt) {
+  if (!DK8.built) { DK8.built = true; try { const sh = findShores8(), used = []; for (const s of sh) { if (DK8.list.length >= 4) break; if (used.some(u => Math.hypot(u.x - s.x, u.z - s.z) < 300)) continue; if (s.d.id !== 'valencia' && DK8.list.length >= 2 && Math.random() < .5) continue; used.push(s); buildDock8(s); } console.log('docks', DK8.list.length); } catch (e) { console.warn('dock', e); } }
+  DK8.t -= dt; if (DK8.t > 0) return; DK8.t = 2.5;
+  for (const dk of DK8.list) { if (Math.hypot(P.x - dk.x, P.z - dk.z) > 260) continue; for (const s of dk.slots) { if (s.v && vehicles.includes(s.v) && !s.v.remove && Math.hypot(s.v.x - s.x, s.v.z - s.z) < 12) continue; if (s.v && s.v.driver) continue; if (heightAt(s.x, s.z) > -.8) { s.v = null; continue; } try { s.v = spawnVehicle(s.jet ? 'jetski' : 'boat', s.x, s.z, s.h, { parked: true }); } catch (e) { s.v = null; } } }
+}
+function updateExtra8(dt) { if (G.mode !== 'play') return; try { updateTL8(dt); } catch (e) { if (!TL8.err) { TL8.err = 1; console.warn('TL', e); } } try { updateDocks8(dt); } catch (e) { } }
+/* ---------- v42: plaza fill, North Liberty school/Parkview Ct, fort upgrade, road works, boat waves, minimap docks ---------- */
+const Q9 = { mats: {}, plaza: {}, nl: false, base: false, rw: {}, t: 0, anim: [] };
+const mt9 = c => Q9.mats[c] || (Q9.mats[c] = new THREE.MeshLambertMaterial({ color: c }));
+function bx9(g, w, h, d, x, y, z, c, rot) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt9(c)); m.position.set(x, y, z); if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0); g.add(m); return m; }
+function hasAbs9(x, z, r) { return Math.hypot(P.x - x, P.z - z) < r; }
+/* --- plazas: market stalls, trees, cafe tables --- */
+function plaza9(b) {
+  const g = new THREE.Group(); g.position.set(b.x, 0, b.z); scene.add(g); const y = GROUND + .2, cols = [0xd8432f, 0x2c6fbb, 0xf2c21a, 0x2a9a4a, 0xe86aa0, 0xff8a3d];
+  const stall = (x, z, rot, ci) => { const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = rot; g.add(s); bx9(s, 3.4, 1.1, 1.2, 0, .55, 0, 0x8a6a40); for (const sx of [-1.6, 1.6]) bx9(s, .12, 2.6, .12, sx, 1.3, -.8, 0x5e4528); const aw = bx9(s, 3.8, .12, 2.4, 0, 2.7, -.3, cols[ci % 6], [.22, 0, 0]); for (let k = -1; k <= 1; k += 2) bx9(s, .9, .13, 2.4, k * 1.0, 2.72, -.3, 0xffffff, [.22, 0, 0]); for (let k = 0; k < 4; k++) bx9(s, .5, .4, .5, -1.2 + k * .8, 1.3, 0, cols[(ci + k) % 6]); rectC(b.x + x - 1.8, b.z + z - 1, b.x + x + 1.8, b.z + z + 1, y + 1.1); };
+  let n = 0; for (const t of [-14, 0, 14]) { stall(t, -33, 0, n++); stall(t, 33, Math.PI, n++); stall(-33, t, -Math.PI / 2, n++); stall(33, t, Math.PI / 2, n++); }
+  for (const [x, z] of [[22, 0], [-22, 0], [0, 22], [0, -22]]) { bx9(g, 2.4, .6, 2.4, x, y + .3, z, 0x7a6a58); bx9(g, .35, 2.6, .35, x, y + 1.9, z, 0x6a4a2a); const c = bx9(g, 4, 3.2, 4, x, y + 4.4, z, 0x3f8a3a); c.rotation.y = x + z; const c2 = bx9(g, 2.8, 2.4, 2.8, x, y + 6.2, z, 0x4f9a40); rectC(b.x + x - 1.2, b.z + z - 1.2, b.x + x + 1.2, b.z + z + 1.2, y + 3); }
+  for (const [x, z] of [[-18, -9], [-18, 9], [18, -9], [18, 9]]) { bx9(g, 1.6, .12, 1.6, x, y + 1, z, 0xe8e2d0); bx9(g, .15, 1, .15, x, y + .5, z, 0x555555); const um = new THREE.Mesh(new THREE.ConeGeometry(2.1, .9, 8), mt9(cols[Math.abs(x * 3 + z) % 6 | 0])); um.position.set(x, y + 2.9, z); g.add(um); bx9(g, .08, 2.2, .08, x, y + 1.8, z, 0x888888); for (const sx of [-1.4, 1.4]) bx9(g, .6, .5, .6, x + sx, y + .3, z, 0xc8c2b2); }
+  for (const [x, z] of [[-30, -30], [30, -30], [-30, 30], [30, 30], [0, -36], [0, 36]]) { bx9(g, .2, 5, .2, x, y + 2.5, z, 0x333333); const l = new THREE.Mesh(new THREE.SphereGeometry(.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1b0 })); l.position.set(x, y + 5.2, z); g.add(l); }
+  for (let k = 0; k < 7; k++) bx9(g, 3, .015, .1, 0, y + 5.1, -30 + k * 10, 0xffe9a8); // string-light hint
+}
+/* --- North Liberty overlays --- */
+function nlOverlay9() {
+  const d = DISTBY.maple; Q9.nl = true; const g = new THREE.Group(); scene.add(g); const y = GROUND + .2, sgn = (t, sub, w, h, x, yy, z, ry, bg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(t, bg || '#1c5a34', '#fff', sub), side: THREE.DoubleSide })); m.position.set(x, yy, z); m.rotation.y = ry || 0; g.add(m); return m; };
+  const sx = d.x0 + 4.5 * d.sp, sz = d.z0 + .5 * d.sp; // NCJH block (4,0)
+  sgn('NORTH CENTRAL JR HIGH', '180 E Forevergreen Rd', 12, 2.4, sx, y + 7.2, sz - 40 + 4.2 - .2, 0, '#6a1d1d'); POIS.push({ kind: 'school', x: sx, z: sz, bx: sx, bz: sz, d: null, name: 'North Central Junior High' });
+  bx9(g, .3, 9, .3, sx + 34, y + 4.5, sz - 33, 0xcccccc); bx9(g, 3.2, 1.8, .06, sx + 35.7, y + 8, sz - 33, 0xc0392b);
+  bx9(g, 40, .12, 20, sx, y + .05, sz + 12, 0x3e8a3a); for (let i = 0; i < 6; i++) bx9(g, .25, .02, 20, sx - 15 + i * 6, y + .13, sz + 12, 0xffffff);
+  const pj = d.x0 + 5.5 * d.sp, pz = d.z0 + 6.5 * d.sp; // Parkview Court block (5,6)
+  for (const [x, z] of [[-30, -30], [30, 30]]) { bx9(g, .15, 3.2, .15, pj + x, y + 1.6, pz + z, 0x555555); sgn('PARKVIEW CT', 'North Liberty, IA', 3.4, .8, pj + x, y + 3.4, pz + z, 0, '#12456e'); }
+  POIS.push({ kind: 'home', x: pj, z: pz, bx: pj, bz: pz, d: null, name: 'Parkview Court' });
+  toast('North Liberty: Parkview Ct (south) to North Central Jr High (north) - follow Hwy 965', 'good');
+}
+/* --- Fort Outlaw upgrade --- */
+function base9() {
+  const B = X3.base; Q9.base = true; const gy = groundUnder(B.x, B.z, 1000) - .1, g = new THREE.Group(); g.position.set(B.x, gy, B.z); scene.add(g); const o = (x0, z0, x1, z1, h) => rectC(B.x + x0, B.z + z0, B.x + x1, B.z + z1, gy + h);
+  const tower = (x, z) => { for (const sx of [-1.6, 1.6]) for (const sz of [-1.6, 1.6]) bx9(g, .4, 13, .4, x + sx, 6.5, z + sz, 0x5d6350); bx9(g, 5, 2.6, 5, x, 14, z, 0x4a5340); bx9(g, 5.8, .4, 5.8, x, 15.5, z, 0x3a4030); const sp = new THREE.Group(); sp.position.set(x, 14.4, z); g.add(sp); const cone = new THREE.Mesh(new THREE.ConeGeometry(4.5, 38, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff4b0, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false })); cone.rotation.x = -Math.PI / 2 + .35; cone.position.set(0, -2, 19); sp.add(cone); Q9.anim.push(t => sp.rotation.y += t * .6 * (x > 0 ? 1 : -1)); o(x - 2, z - 2, x + 2, z + 2, 16); };
+  for (const x of [-108, 108]) for (const z of [-108, 108]) tower(x, z);
+  // hangar
+  bx9(g, 30, 12, 20, -15, 6, -85, 0x6b7358); bx9(g, 31, .8, 21, -15, 12.4, -85, 0x3a4030); bx9(g, 14, 9, .3, -15, 4.6, -74.8, 0x2a2e26); o(-30, -95, 0, -75, 12);
+  // barracks
+  for (let k = 0; k < 3; k++) { const z = -20 + k * 14; bx9(g, 26, 4.5, 9, -20, 2.25, z, 0x7a7f66); bx9(g, 27, .6, 10, -20, 4.8, z, 0x4a5040); for (let w = 0; w < 5; w++) bx9(g, 1.6, 1.2, .1, -29 + w * 4.4, 2.6, z + 4.55, 0x9ac8e8); o(-33, z - 4.5, -7, z + 4.5, 5); }
+  // helipad + helicopter
+  const hp = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .2, 24), mt9(0x44484a)); hp.position.set(28, .15, -42); g.add(hp); bx9(g, 7, .05, .7, 28, .27, -42, 0xf2f2f2); bx9(g, .7, .05, 7, 28, .27, -42, 0xf2f2f2);
+  const hl = new THREE.Group(); hl.position.set(28, 1.2, -42); g.add(hl); bx9(hl, 2.4, 2, 5.6, 0, 1, 0, 0x4a5340); bx9(hl, 1.2, 1.1, 5, 0, 1.4, -5, 0x4a5340); bx9(hl, 2.2, 1.2, .1, 0, 1.4, 2.8, 0x9ac8e8); bx9(hl, .2, 1.3, 1.4, 0, 1.5, -7.6, 0x3a4030); bx9(hl, .2, .2, 5, 1.3, -.1, 0, 0x2a2e26); bx9(hl, .2, .2, 5, -1.3, -.1, 0, 0x2a2e26);
+  const rot = new THREE.Group(); rot.position.y = 2.2; hl.add(rot); bx9(rot, 12, .08, .5, 0, 0, 0, 0x222222); bx9(rot, .5, .08, 12, 0, 0, 0, 0x222222); Q9.anim.push(t => rot.rotation.y += t * 14); o(25, -45, 31, -39, 4);
+  // radar dish
+  bx9(g, 1.2, 8, 1.2, -95, 4, 20, 0x888888); const rd = new THREE.Group(); rd.position.set(-95, 8.6, 20); g.add(rd); const ds = new THREE.Mesh(new THREE.SphereGeometry(4.2, 16, 8, 0, Math.PI * 2, 0, .9), new THREE.MeshLambertMaterial({ color: 0xe8e8e8, side: THREE.DoubleSide })); ds.rotation.x = Math.PI / 2 + .3; rd.add(ds); Q9.anim.push(t => rd.rotation.y += t * .8); o(-96, 19, -94, 21, 8);
+  // sandbag bunkers + gate sign
+  for (const sx of [-1, 1]) { for (let r = 0; r < 3; r++) bx9(g, 9 - r * 1.2, .6, 1.4, sx * 20, .4 + r * .6, 98, 0xb8a47a); o(sx * 20 - 4.5, 97.3, sx * 20 + 4.5, 98.7, 2); }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), new THREE.MeshBasicMaterial({ map: signTexture('FORT OUTLAW', '#3a4030', '#f2e8a8', 'Authorized personnel only'), side: THREE.DoubleSide })); sg.position.set(0, 6.5, 118.6); g.add(sg);
+  bx9(g, .3, 12, .3, 0, 6, 96, 0xcccccc); bx9(g, 4, 2.4, .06, 2.2, 10.6, 96, 0x3a5aa8); Q9.anim.push(() => { });
+  for (let i = 0; i < 6; i++) { const q = spawnPed(B.x + rr(-14, 14), B.z + 104 + rr(-3, 3), 'gang', { look: { shirt: 0x5d6350, pants: 0x4a5340 } }); q.state = 'guard'; q.wid = 'rifle'; q.mil = true; q.hp = 120; B.soldiers.push(q); }
+}
+/* --- road works --- */
+function roadworks9(x, z, ax) {
+  const g = new THREE.Group(); g.position.set(x, GROUND + .15, z); scene.add(g); if (ax === 'x') g.rotation.y = Math.PI / 2;
+  const ex = new THREE.Group(); ex.position.set(0, 0, 0); g.add(ex); bx9(ex, 3, .8, 4.2, 0, .6, 0, 0x222222); const cab = new THREE.Group(); cab.position.y = 1.2; ex.add(cab); bx9(cab, 2.6, 1.3, 2.6, 0, .6, 0, 0xf2a900); bx9(cab, 1.5, 1, 1.4, .3, 1.5, .5, 0x9ac8e8); const boom = new THREE.Group(); boom.position.set(0, 1.2, 1.4); cab.add(boom); bx9(boom, .5, .5, 4.6, 0, 0, 2.2, 0xf2a900); const arm = new THREE.Group(); arm.position.set(0, 0, 4.4); boom.add(arm); bx9(arm, .4, .4, 3, 0, -.6, 1.2, 0xf2a900, [.7, 0, 0]); bx9(arm, 1.1, .7, .9, 0, -1.8, 2.4, 0x777777);
+  Q9.anim.push(t => { boom.rotation.x = -.35 + Math.sin(G.t * .8) * .25; arm.rotation.x = .5 + Math.sin(G.t * 1.1 + 1) * .3; cab.rotation.y = Math.sin(G.t * .3) * .7; }); rectC(...(ax === 'z' ? [x - 1.6, z - 2.2, x + 1.6, z + 2.2] : [x - 2.2, z - 1.6, x + 2.2, z + 1.6]), GROUND + 2.4);
+  const dt = new THREE.Group(); dt.position.set(0, 0, -9); g.add(dt); bx9(dt, 2.6, 1.2, 7, 0, 1.3, 0, 0xf2a900); bx9(dt, 2.4, 1.8, 2, 0, 2, 3, 0xe9e9e9); bx9(dt, 2.7, .4, 6.4, 0, 2.1, -.4, 0x6a6a6a); for (const sx of [-1.1, 1.1]) for (const sz of [-2.4, 0, 2.6]) bx9(dt, .4, 1, 1, sx * 1.1, .5, sz, 0x111111);
+  rectC(...(ax === 'z' ? [x - 1.5, z - 12.5, x + 1.5, z - 5.5] : [x - 12.5, z - 1.5, x - 5.5, z + 1.5]), GROUND + 2.6);
+  for (let k = 0; k < 7; k++) { const cz = 6 + k * 2.2, cx = -.2 - k * .45; const c = new THREE.Group(); c.position.set(cx, 0, cz); g.add(c); bx9(c, .5, .08, .5, 0, .04, 0, 0x222222); const cone = new THREE.Mesh(new THREE.ConeGeometry(.22, .7, 8), mt9(0xff6a1a)); cone.position.y = .4; c.add(cone); bx9(c, .3, .1, .3, 0, .45, 0, 0xffffff); }
+  bx9(g, 2.4, .9, .15, -1.8, .9, 20, 0xff8c00); bx9(g, 2.4, .9, .15, -1.8, .9, 20.2, 0xffffff, [0, 0, 0]);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.6), new THREE.MeshBasicMaterial({ map: signTexture('ROAD WORK', '#ff8c00', '#111', 'AHEAD'), side: THREE.DoubleSide })); sg.position.set(-2.2, 2.2, 21); g.add(sg); bx9(g, .1, 2, .1, -2.2, 1, 21, 0x555555);
+  for (let i = 0; i < 3; i++) { const p = makePerson({ shirt: 0xff8c00, pants: 0x3a3f4a, hat: 'cap', kind: 'civ' }); p.position.set(rr(-3, 3), 0, rr(-6, 2)); g.add(p); const px = p.position.x, pz = p.position.z, ph = rr(0, 6); Q9.anim.push(() => { p.position.x = px + Math.sin(G.t * .5 + ph) * 1.4; p.position.z = pz + Math.cos(G.t * .4 + ph) * 1.2; p.rotation.y = G.t * .5 + ph; }); }
+}
+function updateRoadworks9() {
+  for (const d of DIST) { if (d.kind !== 'city' && d.id !== 'maple') continue; if (Math.abs(P.x - d.x) > d.half + 200 || Math.abs(P.z - d.z) > d.half + 200) continue;
+    for (let i = 1; i < d.n; i++) for (let j = 0; j < d.n; j++) { if (hash2(i, j, 31) > .05) continue; const x = d.x0 + i * d.sp + 6.5, z = d.z0 + j * d.sp + d.sp / 2, key = d.id + i + ',' + j; if (Q9.rw[key] || !hasAbs9(x, z, 260)) continue; if (ELEV && !ELEV.off && Math.abs(z - ELEV.z) < 30) continue; Q9.rw[key] = 1; try { roadworks9(x, z, 'z'); } catch (e) { console.warn('rw', e); } } }
+}
+/* --- water physics, minimap --- */
+const _sb9 = stepBoat;
+stepBoat = function (v, dt) {
+  _sb9(v, dt); if (!v.mesh) return; const t = G.t, W = (x, z) => Math.sin(x * .21 + t * 1.6) * .12 + Math.sin(z * .17 + t * 1.2) * .1 + Math.sin((x + z) * .09 + t * .8) * .14, s = Math.sin(v.h), c = Math.cos(v.h);
+  v.mesh.position.y += W(v.x, v.z); v.mesh.rotation.x += (W(v.x + s * 2.5, v.z + c * 2.5) - W(v.x - s * 2.5, v.z - c * 2.5)) * .22; v.mesh.rotation.z += (W(v.x + c * 1.2, v.z - s * 1.2) - W(v.x - c * 1.2, v.z + s * 1.2)) * .3;
+  if (Math.abs(v.speed) > 5 && Math.random() < dt * 30) { dust(v.x - s * 3.2 + c * 1.1, .15, v.z - c * 3.2 - s * 1.1, 1, [.85, .95, 1]); dust(v.x - s * 3.2 - c * 1.1, .15, v.z - c * 3.2 + s * 1.1, 1, [.85, .95, 1]); }
+};
+const _dv9 = drawVector;
+drawVector = function (ctx, scale, x0, z0, x1, z1) { _dv9(ctx, scale, x0, z0, x1, z1); try { const w = Math.max(5, 3 / scale); for (const dk of (typeof DK8 !== 'undefined' ? DK8.list : [])) { if (dk.x < x0 || dk.x > x1 || dk.z < z0 || dk.z > z1) continue; ctx.fillStyle = '#8a5a2a'; ctx.fillRect(dk.x - w, dk.z - w, w * 2, w * 2); } if (ELEV && !ELEV.off) { ctx.strokeStyle = '#e8d890'; ctx.lineWidth = Math.max(5, 2 / scale); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(ELEV.x0 - 46, ELEV.z); ctx.lineTo(ELEV.x1 + 46, ELEV.z); ctx.stroke(); } } catch (e) { } };
+function updateExtra9(dt) {
+  if (G.mode !== 'play') return; for (const f of Q9.anim) f(dt); Q9.t -= dt; if (Q9.t > 0) return; Q9.t = 1;
+  try { for (const d of DIST) if (d.id === 'valencia') for (const b of d.blocks) if (b.type === 'plaza' && !Q9.plaza[b.x + ',' + b.z] && hasAbs9(b.x, b.z, 300)) { Q9.plaza[b.x + ',' + b.z] = 1; plaza9(b); } } catch (e) { console.warn('plaza9', e); }
+  try { const d = DISTBY.maple; if (!Q9.nl && d && hasAbs9(d.x, d.z, d.half + 300)) nlOverlay9(); } catch (e) { Q9.nl = true; console.warn('nl9', e); }
+  try { if (!Q9.base && X3.base && hasAbs9(X3.base.x, X3.base.z, 400)) base9(); } catch (e) { Q9.base = true; console.warn('base9', e); }
+  try { updateRoadworks9(); } catch (e) { }
+}
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
    ===================================================================== */
@@ -4807,7 +4994,7 @@ function loadStep(dt) {
 function initScene2() { makeTextures(); makeMaterials(); initParticles(); initTracers(); initWorldMap(); P.mesh = makePerson({ shirt: 0xe8e2d4, pants: 0x2b3445, skin: 0xc68642, hair: 0x1b1410 }); scene.add(P.mesh); P.mesh.userData.P.hold.add(makeWeaponMesh('pistol')); P.wmesh = P.mesh.userData.P.hold.children[0]; initSkis(); initLifts(); initResortPois(); water.material.map = TEX.water; water.material.needsUpdate = true; applySettings(); }
 function updateGame(dt) {
   G.t += dt; G.time += dt * SET.daySpeed; if (G.time > 100000) G.time -= 1440 * 60;
-  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
+  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateExtra8(dt); updateExtra9(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
   // wanted decay
   if (G.wanted > 0) { if (G.copSees) G.lastSeen = G.t; else if (G.t - G.lastSeen > 18) { G.wanted--; G.lastSeen = G.t; toast(G.wanted ? 'Wanted level lowered' : 'Wanted level cleared', 'good'); } }
   updateCamera(dt); updateChunks(P.x, P.z, G.ov ? 3 : 4.5); updateParticles(dt); updateTracers(dt); updateEnvironment(dt); updateBeam(G.t);
@@ -4817,5 +5004,3 @@ function updateGame(dt) {
 }
 bootTitle();
 </script>
-
-</body></html>
