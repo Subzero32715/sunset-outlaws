@@ -284,7 +284,7 @@ const DIST = [
   { id: 'pine',     name: 'Pinecrest',     x: -392,  z: -792,  half: 170, sp: 85, rw: 14, kind: 'town',   biome: 1 },
   { id: 'brack',    name: 'Brackwater',    x: 80,    z: 1536,  half: 170, sp: 85, rw: 12, kind: 'town',   biome: 2 },
   { id: 'ridge',    name: 'Ridgeview',     x: -72,   z: -1472, half: 170, sp: 85, rw: 14, kind: 'town',   biome: 3 },
-  { id: 'maple',    name: 'North Liberty',  x: 1016,  z: -488,  half: 400, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
+  { id: 'maple',    name: 'North Liberty',  x: 1016,  z: -488,  half: 320, sp: 80, rw: 14, kind: 'suburb', biome: 0 }
 ];
 for (const d of DIST) { d.x0 = d.x - d.half; d.z0 = d.z - d.half; d.n = Math.round(2 * d.half / d.sp); }
 const DISTBY = {}; for (const d of DIST) DISTBY[d.id] = d;
@@ -687,7 +687,7 @@ function blockTypeFor(d, i, j) {
     return r < .1 ? 'plaza' : r < .18 ? 'shops' : r < .3 ? 'apartments' : r < .38 ? 'playground' : 'houses';
   }
   if (d.id === 'dust' && k === '2,3') return 'club';
-  if (d.kind === 'suburb') { const S = { '4,0': 'school9', '1,1': 'gas', '3,3': 'gun', '2,2': 'mart', '3,1': 'park', '0,4': 'fire', '4,4': 'construction', '2,4': 'playground', '4,1': 'apartments', '1,3': 'bank', '6,2': 'mart', '7,4': 'gas', '8,2': 'restaurant', '3,5': 'restaurant', '6,5': 'park', '8,7': 'playground', '2,7': 'apartments', '7,7': 'apartments', '5,8': 'park', '1,6': 'restaurant', '6,9': 'mart' }; return S[k] || 'houses'; }
+  if (d.kind === 'suburb') { const S = { '4,7': 'school9', '4,2': 'shops', '4,3': 'restaurant', '3,3': 'mart', '5,3': 'shops', '4,4': 'gas', '5,4': 'bank', '3,4': 'shops', '4,5': 'mart', '3,2': 'gun', '5,5': 'fire', '2,5': 'park', '3,6': 'park', '6,2': 'playground', '6,4': 'apartments', '2,6': 'apartments', '5,2': 'restaurant', '2,3': 'park', '1,1': 'construction', '6,6': 'playground', '5,6': 'apartments' }; if (S[k]) return S[k]; if (i === 0 || i === d.n - 1) return hash2(i, j, 5) < .5 ? 'park' : 'houses'; return 'houses'; }
   const S = { '1,3': 'gas', '2,2': 'mart', '2,1': 'park', '3,3': d.id === 'dust' ? 'construction' : 'houses', '1,2': 'bank', '0,1': 'playground', '3,1': 'restaurant' }; return S[k] || 'houses';
 }
 function shopSpot(kind, bx, bz) { // standing point in front of the counter
@@ -925,7 +925,7 @@ function buildBlock(ch, d, bk, rn) {
   else if (type === 'library') buildLibrary(ch, rn, d, bx, bz, y);
   else if (type === 'garage') buildGarage(ch, rn, d, bx, bz, y);
   else if (type === 'playground') buildPlayground(ch, rn, d, bx, bz, B, y);
-  else if (type === 'school9') { const sy = bz - h2 + 4; enterable(ch, rn, bx - 28, sy, bx + 28, sy + 18, 9, 'concrete', vc(0xc08060)); }
+  else if (type === 'school9') { const sy = bz + h2 - 22; enterable(ch, rn, bx - 28, sy, bx + 28, sy + 18, 9, 'concrete', vc(0xc08060)); }
   else if (type === 'construction') buildConstruction(ch, rn, d, bx, bz, B, y);
   else if (type === 'houses') {
     for (let sx = -1; sx <= 1; sx += 2) for (let sz = -1; sz <= 1; sz += 2) {
@@ -4638,6 +4638,9 @@ function ensurePhone7() {
 function phoneAct7(a) {
   const [k, v1, v2] = a.split(':'); const lot = PH.lots[+v1];
   if (k === 'tab') { PH.tab = +v1; PH.page = 0; PH.msg = ''; }
+  else if (k === 'app') { PH.app = true; PH.tab = +v1; PH.page = 0; PH.msg = ''; }
+  else if (k === 'home') { PH.app = false; PH.msg = ''; }
+  else if (k === 'wp') { G.waypoint = { x: +v1, z: +v2 }; PH.msg = 'Waypoint set - follow the pink marker on your map.'; try { toast('Waypoint set'); } catch (e) { } }
   else if (k === 'buy' && lot && !lot.owned) { if (G.money >= lot.price) { addMoney(-lot.price, 'Land purchase'); lot.owned = true; lot.state = 'empty'; lot.sign.material.map = signTexture('OWNED', '#1d6b3a', '#fff', 'Build here'); lot.sign.material.needsUpdate = true; PH.msg = 'You bought the lot for $' + lot.price.toLocaleString() + '. Choose what to build.'; } else PH.msg = 'Not enough money.'; }
   else if (k === 'sel') { PH.sel = +v1; PH.tab = 1; PH.page = 0; }
   else if (k === 'col') { PH.col = +v1; }
@@ -4653,8 +4656,10 @@ function phoneAct7(a) {
   renderPhone7();
 }
 function renderPhone7() {
-  const tabs = ['Land', 'Build', 'Garage', 'Jobs', '911']; let h = '<div style="text-align:center;font-size:11px;opacity:.6;margin-bottom:6px">PHONE  -  $' + G.money.toLocaleString() + '</div><div style="display:flex;gap:4px;margin-bottom:10px">';
-  tabs.forEach((t, i) => h += '<div data-a="tab:' + i + '" style="flex:1;text-align:center;padding:6px 0;border-radius:8px;cursor:pointer;background:' + (PH.tab === i ? '#2f7de1' : '#1c2530') + '">' + t + '</div>'); h += '</div>';
+  const APPS = [['Plots', '#2f7de1', 0, 'P'], ['Garage', '#b8691f', 2, 'G'], ['Jobs', '#2a9a4a', 3, 'J'], ['911', '#c0392b', 4, '!'], ['Maps', '#7a4ad8', 5, 'M']]; let h = '<div style="text-align:center;font-size:11px;opacity:.6;margin-bottom:6px">PHONE  -  $' + G.money.toLocaleString() + '</div>';
+  if (!PH.app) { h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:8px 2px 14px">'; APPS.forEach(a => h += '<div data-a="app:' + a[2] + '" style="text-align:center;cursor:pointer"><div style="width:54px;height:54px;margin:0 auto 4px;border-radius:14px;background:' + a[1] + ';font:800 24px system-ui;line-height:54px">' + a[3] + '</div><div style="font-size:11px">' + a[0] + '</div></div>'); h += '</div>'; if (PH.msg) h += '<div style="padding:8px;background:#162033;border-radius:8px">' + PH.msg + '</div>'; h += '<div style="margin-top:10px;font-size:10px;opacity:.5;text-align:center">P or Esc to close</div>'; ph7El.innerHTML = h; return; }
+  const an = PH.tab <= 1 ? 'Plots' : PH.tab === 2 ? 'Garage' : PH.tab === 3 ? 'Jobs' : PH.tab === 4 ? '911' : 'Maps'; h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><div data-a="home" style="cursor:pointer;padding:5px 10px;border-radius:8px;background:#1c2530">&lt; Home</div><div style="font-weight:800;font-size:15px">' + an + '</div></div>';
+  if (PH.tab <= 1) { h += '<div style="display:flex;gap:4px;margin-bottom:10px">'; ['My land', 'Build'].forEach((t, i) => h += '<div data-a="tab:' + i + '" style="flex:1;text-align:center;padding:6px 0;border-radius:8px;cursor:pointer;background:' + (PH.tab === i ? '#2f7de1' : '#1c2530') + '">' + t + '</div>'); h += '</div>'; }
   const btn = (a, t, c) => '<div data-a="' + a + '" style="padding:8px 10px;margin:4px 0;border-radius:8px;cursor:pointer;background:' + (c || '#1c2530') + '">' + t + '</div>';
   if (PH.tab === 0) { h += '<div style="opacity:.7;font-size:11px;margin-bottom:4px">Land for sale (look for FOR SALE signs near towns)</div>'; PH.lots.forEach((l, i) => { const dist = Math.round(Math.hypot(l.x - P.x, l.z - P.z)); h += l.owned ? btn('sel:' + i, 'Lot ' + (i + 1) + ' - OWNED' + (l.state === 'building' ? ' (building ' + Math.round(l.prog * 100) + '%)' : l.state === 'done' ? ' (' + l.T.n + ')' : ' (empty)') + ' - ' + dist + 'm', '#1d4a2c') : btn('buy:' + i, 'Lot ' + (i + 1) + ' $' + l.price.toLocaleString() + ' - ' + dist + 'm away'); }); }
   else if (PH.tab === 1) {
@@ -4665,6 +4670,7 @@ function renderPhone7() {
   else if (PH.tab === 2) { h += '<div>Garages owned: ' + PH.garages + ' (' + PH.stored.length + '/' + PH.garages * 4 + ' cars)</div>' + btn('gbuy', 'Buy a garage (+4 slots) - $9,000') + btn('store', 'Store the car I am driving'); PH.stored.forEach((s, i) => h += btn('take:' + i, 'Take out: ' + s.name)); }
   else if (PH.tab === 3) { if (PH.job) h += '<div>Active: ' + PH.job.def.name + '</div>' + btn('quit', 'Cancel job', '#6a1d1d'); else { h += '<div style="opacity:.7;font-size:11px">' + JOBS7.length + ' jobs available - page ' + (PH.jobPage + 1) + '</div>'; for (let i = PH.jobPage * 6; i < Math.min(JOBS7.length, PH.jobPage * 6 + 6); i++) h += btn('job:' + i, JOBS7[i].name + (JOBS7[i].veh ? ' [car]' : '')); h += '<div style="display:flex;gap:6px">' + btn('jp:-1', '< Prev') + btn('jp:1', 'Next >') + '</div>'; } }
   else if (PH.tab === 4) { h += '<div style="opacity:.7;font-size:11px;margin-bottom:4px">Report a crash, fire or injured person near you.</div>' + btn('911:police', 'Call Police') + btn('911:fire', 'Call Fire Dept') + btn('911:ems', 'Call Ambulance'); }
+  else if (PH.tab === 5) { h += '<div style="opacity:.7;font-size:11px;margin-bottom:4px">Tap a place to set your GPS waypoint.</div>'; for (const d of DIST) h += btn('wp:' + Math.round(d.x) + ':' + Math.round(d.z), d.name + ' (' + Math.round(Math.hypot(d.x - P.x, d.z - P.z)) + 'm)'); if (typeof DK8 !== 'undefined') for (const dk of DK8.list) h += btn('wp:' + Math.round(dk.x) + ':' + Math.round(dk.z), dk.name); for (const q of POIS) if (/Fort|Junior|Parkview|Community|Marco|Penn Meadows|VLBA|High School/.test(q.name || '')) h += btn('wp:' + Math.round(q.x) + ':' + Math.round(q.z), q.name); }
   if (PH.msg) h += '<div style="margin-top:8px;padding:8px;background:#162033;border-radius:8px;font-weight:500">' + PH.msg + '</div>';
   h += '<div style="margin-top:10px;font-size:10px;opacity:.5;text-align:center">P or Esc to close</div>'; ph7El.innerHTML = h;
 }
@@ -4737,8 +4743,8 @@ let nlT7 = 0;
 function updateNL7(dt) { if (G.mode !== 'play') return; if (!NL7.done && N6.done) { try { initNL7(); } catch (e) { console.warn('NL', e); NL7.done = true; } } if (NL7.dish) NL7.dish.rotation.y += dt * .05; }
 /* ---------- v41: traffic lights, street names, docks + moored boats, spiral highway entrances ---------- */
 const TL8 = { pool: [], t: 0, cache: {} };
-const NSN8 = ['Jones Blvd', 'Zeller St', 'Kansas Ave', 'Dubuque St', 'Hwy 965', 'Front St', 'Scales Bend Rd', 'Mehaffey Bridge Rd', 'Coral Ridge Ave', 'Juniper St', 'Naples Ave'];
-const EWN8 = ['Forevergreen Rd', 'Penn St', 'Cherry St', 'Walnut St', 'Chestnut St', 'Oakdale Blvd', 'Lake Rd', 'Park Rd', 'Kelsey Ln', 'Dempster Dr', 'Cross Park Rd'];
+const NSN8 = ['Kansas Ave', 'Jasper Ave', 'Jones Blvd', 'Zeller St', 'Hwy 965', 'Front St', 'Dubuque St', 'Pheasant Ln', 'Mehaffey Bridge Rd'], NSN8_OLD = ['Jones Blvd', 'Zeller St', 'Kansas Ave', 'Dubuque St', 'Hwy 965', 'Front St', 'Scales Bend Rd', 'Mehaffey Bridge Rd', 'Coral Ridge Ave', 'Juniper St', 'Naples Ave'];
+const EWN8 = ['230th St', '240th St', 'Liberty Way', 'Penn St', 'Cherry St', '270th St', 'Franklin St', 'Park Rd', 'Forevergreen Rd'], EWN8_OLD = ['Forevergreen Rd', 'Penn St', 'Cherry St', 'Walnut St', 'Chestnut St', 'Oakdale Blvd', 'Lake Rd', 'Park Rd', 'Kelsey Ln', 'Dempster Dr', 'Cross Park Rd'];
 // signal phase for the intersection at (ix,iz); ax = axis the car travels along ('z' = north/south)
 function tlState(ix, iz, ax) {
   const off = ((Math.round(ix / 10) * 7 + Math.round(iz / 10) * 13) % 5 + 5) % 5 * 5, ph = (G.t + off) % 26;
@@ -4847,11 +4853,11 @@ function plaza9(b) {
 /* --- North Liberty overlays --- */
 function nlOverlay9() {
   const d = DISTBY.maple; Q9.nl = true; const g = new THREE.Group(); scene.add(g); const y = GROUND + .2, sgn = (t, sub, w, h, x, yy, z, ry, bg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(t, bg || '#1c5a34', '#fff', sub), side: THREE.DoubleSide })); m.position.set(x, yy, z); m.rotation.y = ry || 0; g.add(m); return m; };
-  const sx = d.x0 + 4.5 * d.sp, sz = d.z0 + .5 * d.sp; // NCJH block (4,0)
-  sgn('NORTH CENTRAL JR HIGH', '180 E Forevergreen Rd', 12, 2.4, sx, y + 7.2, sz - 40 + 4.2 - .2, 0, '#6a1d1d'); POIS.push({ kind: 'school', x: sx, z: sz, bx: sx, bz: sz, d: null, name: 'North Central Junior High' });
-  bx9(g, .3, 9, .3, sx + 34, y + 4.5, sz - 33, 0xcccccc); bx9(g, 3.2, 1.8, .06, sx + 35.7, y + 8, sz - 33, 0xc0392b);
-  bx9(g, 40, .12, 20, sx, y + .05, sz + 12, 0x3e8a3a); for (let i = 0; i < 6; i++) bx9(g, .25, .02, 20, sx - 15 + i * 6, y + .13, sz + 12, 0xffffff);
-  const pj = d.x0 + 5.5 * d.sp, pz = d.z0 + 6.5 * d.sp; // Parkview Court block (5,6)
+  const sx = d.x0 + 4.5 * d.sp, sz = d.z0 + 7.5 * d.sp; // NCJH block (4,7) on Forevergreen Rd
+  sgn('NORTH CENTRAL JR HIGH', '180 E Forevergreen Rd', 12, 2.4, sx, y + 7.2, sz + 36.2, 0, '#6a1d1d'); POIS.push({ kind: 'school', x: sx, z: sz, bx: sx, bz: sz, d: null, name: 'North Central Junior High' });
+  bx9(g, .3, 9, .3, sx + 34, y + 4.5, sz + 33, 0xcccccc); bx9(g, 3.2, 1.8, .06, sx + 35.7, y + 8, sz + 33, 0xc0392b);
+  bx9(g, 40, .12, 20, sx, y + .05, sz - 12, 0x3e8a3a); for (let i = 0; i < 6; i++) bx9(g, .25, .02, 20, sx - 15 + i * 6, y + .13, sz - 12, 0xffffff);
+  const pj = d.x0 + 6.5 * d.sp, pz = d.z0 + 5.5 * d.sp; // Parkview Court block (5,6)
   for (const [x, z] of [[-30, -30], [30, 30]]) { bx9(g, .15, 3.2, .15, pj + x, y + 1.6, pz + z, 0x555555); sgn('PARKVIEW CT', 'North Liberty, IA', 3.4, .8, pj + x, y + 3.4, pz + z, 0, '#12456e'); }
   POIS.push({ kind: 'home', x: pj, z: pz, bx: pj, bz: pz, d: null, name: 'Parkview Court' });
   toast('North Liberty: Parkview Ct (south) to North Central Jr High (north) - follow Hwy 965', 'good');
@@ -4908,6 +4914,90 @@ function updateExtra9(dt) {
   try { const d = DISTBY.maple; if (!Q9.nl && d && hasAbs9(d.x, d.z, d.half + 300)) nlOverlay9(); } catch (e) { Q9.nl = true; console.warn('nl9', e); }
   try { if (!Q9.base && X3.base && hasAbs9(X3.base.x, X3.base.z, 400)) base9(); } catch (e) { Q9.base = true; console.warn('base9', e); }
   try { updateRoadworks9(); } catch (e) { }
+}
+/* ---------- v43: map-driven North Liberty + organic outskirts for every town ---------- */
+const A9 = { done: {}, subs: [], t: 0, nlBuilt: false, mats: {} };
+function srng9(s) { s = Math.floor(Math.abs(s)) % 2147483647 || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+const landOK9 = (x, z, minH) => landMask(x, z) > .6 && heightAt(x, z) > (minH === undefined ? 1.2 : minH);
+function stripGeo9(pts, w, yo) {
+  const pos = [], idx = [];
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2, p = pts[i];
+    pos.push(p[0] + nx, heightAt(p[0] + nx, p[1] + nz) + yo, p[1] + nz, p[0] - nx, heightAt(p[0] - nx, p[1] - nz) + yo, p[1] - nz); if (i > 0) { const k = (i - 1) * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function pm9(c, off) { const k = c + '|' + off; return A9.mats[k] || (A9.mats[k] = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); }
+function road9(g, pts, w, line) { const m = new THREE.Mesh(stripGeo9(pts, w, .14), pm9(0x1f2125)); g.add(m); if (line) g.add(new THREE.Mesh(stripGeo9(pts, .3, .2), pm9(0xe6c24a))); }
+function densify9(P, step) { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } o.push(P[P.length - 1]); return o; }
+function field9(g, x0, z0, x1, z1, pal, rng) {
+  if (!landOK9(x0, z0) || !landOK9(x1, z1) || !landOK9(x0, z1) || !landOK9(x1, z0) || inDistrict((x0 + x1) / 2, (z0 + z1) / 2, 30)) return; const sx = 14, sz = 10, geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, sx, sz); geo.rotateX(-PI / 2);
+  const pos = geo.attributes.position, col = []; const c1 = new THREE.Color(pal[0]), c2 = new THREE.Color(pal[1]), v = rng() < .5;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) + (x0 + x1) / 2, z = pos.getZ(i) + (z0 + z1) / 2; pos.setXYZ(i, x, heightAt(x, z) + .16, z); const row = Math.round((v ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0)) * (v ? sx : sz)); const c = row % 2 ? c1 : c2; col.push(c.r, c.g, c.b); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); g.add(m);
+}
+function barn9(g, x, z, rng) { if (!landOK9(x, z)) return; const y = heightAt(x, z), a = rng() * PI, b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = a; g.add(b); bx9(b, 10, 6, 14, 0, 3, 0, 0xa8322a); bx9(b, 10.6, .5, 14.6, 0, 6.2, 0, 0xe8e2d0); bx9(b, 6, 2.6, 14, 0, 7.5, 0, 0xa8322a, [0, 0, 0]); const si = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 13, 12), mt9(0xc8ccd0)); si.position.set(8, 6.5, 0); b.add(si); const sc = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 6, 0, TAU, 0, PI / 2), mt9(0x9aa0a6)); sc.position.set(8, 13, 0); b.add(sc); rectC(x - 6, z - 8, x + 6, z + 8, y + 7); }
+function subdiv9(g, cx, cz, R, seed, biome) {
+  const rng = srng9(seed), PAL = { 0: [[0xe8dcc0, 0xcfd8dc, 0xd9c9a8, 0xb8c4a0, 0xe0c0a0, 0x9fb6c9], [0x6b3b30, 0x4a4f58, 0x5b4636]], 4: [[0xe6c9a0, 0xd9b48a, 0xcfa070, 0xf0d8b0], [0x9a5a3a, 0x7a4a30]], 1: [[0x8a6040, 0x6e4e32, 0x9a7650], [0x3a4a3a, 0x4a3a30]], 2: [[0x7a7a60, 0x6a6a58, 0x8a8468], [0x4a4a3a]], 3: [[0xb8b0a0, 0x9a9488], [0x5a5a62]] }[biome || 0] || [[0xe8dcc0, 0xcfd8dc], [0x6b3b30]];
+  const ring = [], rr0 = R * .5, ph = rng() * 6, amp = .12 + rng() * .14; for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU, r = rr0 * (1 + amp * Math.sin(3 * a + ph) + amp * .6 * Math.sin(5 * a + ph * 2)); ring.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+  road9(g, ring, 7, false); const roads = [ring], spurs = 2 + ((rng() * 3) | 0), discs = [], a0 = rng() * TAU;
+  for (let k = 0; k < spurs; k++) { const a = a0 + k * TAU / spurs + (rng() - .5) * .5, r1 = rr0 * (1 + amp * Math.sin(3 * a + ph)), r2 = R * (.85 + rng() * .25), bend = (rng() - .5) * .35, sp = []; for (let t = 0; t <= 6; t++) { const q = t / 6, r = lerp(r1, r2, q), aa = a + bend * q * q; sp.push([cx + Math.cos(aa) * r, cz + Math.sin(aa) * r]); } road9(g, sp, 7, false); roads.push(sp); discs.push(sp[6]); }
+  for (const dc of discs) { const geo = new THREE.CircleGeometry(10, 18); geo.rotateX(-PI / 2); const ps = geo.attributes.position; for (let i = 0; i < ps.count; i++) { const x = ps.getX(i) + dc[0], z = ps.getZ(i) + dc[1]; ps.setXYZ(i, x, heightAt(x, z) + .15, z); } geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, pm9(0x1f2125))); }
+  const H = [], put = (x, z, face) => { if (!landOK9(x, z, 1) || slopeAt(x, z) > .13 || inDistrict(x, z, 14) || !(distToHighway(x, z) > 30)) return; if (H.some(q => Math.hypot(q.x - x, q.z - z) < 13)) return; for (const r of roads) if (r.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.5)) return; H.push({ x, z, face, w: 8 + rng() * 4, d: 7 + rng() * 3, h: 3.4 + rng() * 1.6 }); };
+  for (const r of roads) { const dn = densify9(r, 15); for (const p of dn) for (const sd of [-1, 1]) { const dx = (p[0] - cx), dz = (p[1] - cz), l = Math.hypot(dx, dz) || 1, off = 10.5; const px = p[0] + dx / l * off * sd + (rng() - .5) * 2, pz = p[1] + dz / l * off * sd + (rng() - .5) * 2; put(px, pz, Math.atan2(-dx * sd, -dz * sd) + (sd > 0 ? 0 : 0)); } }
+  for (const dc of discs) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + rng(); put(dc[0] + Math.cos(a) * 17, dc[1] + Math.sin(a) * 17, Math.atan2(-Math.cos(a), -Math.sin(a))); }
+  const n = H.length; if (!n) return 0;
+  const boxG = new THREE.BoxGeometry(1, 1, 1); boxG.translate(0, .5, 0); const roofG = new THREE.ConeGeometry(.75, 1, 4); roofG.rotateY(PI / 4); roofG.translate(0, .5, 0);
+  const lam = new THREE.MeshLambertMaterial({ color: 0xffffff }), bI = new THREE.InstancedMesh(boxG, lam, n * 2), rI = new THREE.InstancedMesh(roofG, lam, n), dummy = new THREE.Object3D(), c = new THREE.Color();
+  H.forEach((q, i) => { const y = heightAt(q.x, q.z); dummy.position.set(q.x, y, q.z); dummy.rotation.set(0, q.face, 0); dummy.scale.set(q.w, q.h, q.d); dummy.updateMatrix(); bI.setMatrixAt(i * 2, dummy.matrix); bI.setColorAt(i * 2, c.setHex(PAL[0][(rng() * PAL[0].length) | 0]));
+    dummy.position.set(q.x, y + q.h, q.z); dummy.scale.set(q.w * 1.05 / 1.06, 2 + rng() * 1.2, q.d * 1.05 / 1.06); dummy.updateMatrix(); rI.setMatrixAt(i, dummy.matrix); rI.setColorAt(i, c.setHex(PAL[1][(rng() * PAL[1].length) | 0]));
+    const gx = Math.sin(q.face) * (q.d / 2 + 2.2) + Math.cos(q.face) * (q.w / 2 - 2), gz = Math.cos(q.face) * (q.d / 2 + 2.2) - Math.sin(q.face) * (q.w / 2 - 2); dummy.position.set(q.x + gx, y, q.z + gz); dummy.scale.set(4.6, 2.5, 4.4); dummy.updateMatrix(); bI.setMatrixAt(i * 2 + 1, dummy.matrix); bI.setColorAt(i * 2 + 1, c.setHex(0xb8b0a4));
+    rectC(q.x - 5.4, q.z - 5.4, q.x + 5.4, q.z + 5.4, y + q.h + 2); });
+  bI.frustumCulled = false; rI.frustumCulled = false; bI.instanceColor.needsUpdate = true; rI.instanceColor.needsUpdate = true; g.add(bI); g.add(rI);
+  // trees
+  const tg = new THREE.IcosahedronGeometry(1, 0); tg.translate(0, 3.6, 0); const tk = new THREE.CylinderGeometry(.2, .3, 3, 5); tk.translate(0, 1.5, 0); const nt = n * 2, tI = new THREE.InstancedMesh(tg, lam, nt), kI = new THREE.InstancedMesh(tk, mt9(0x6a4a2a), nt); let tn = 0;
+  for (let i = 0; i < nt; i++) { const q = H[(rng() * n) | 0], a = rng() * TAU, r = 7 + rng() * 6, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (!landOK9(x, z, 1) || H.some(h2 => Math.abs(h2.x - x) < 6.5 && Math.abs(h2.z - z) < 6.5) || roads.some(rd => rd.some(p => Math.hypot(p[0] - x, p[1] - z) < 5))) continue; const y = heightAt(x, z), s = 1.6 + rng() * 1.2; dummy.position.set(x, y, z); dummy.rotation.set(0, rng() * 3, 0); dummy.scale.set(s, s, s); dummy.updateMatrix(); tI.setMatrixAt(tn, dummy.matrix); tI.setColorAt(tn, c.setHex([0x3f8a3a, 0x4f9a40, 0x5a8a3a, 0x2f7a3a][(rng() * 4) | 0])); dummy.scale.set(1, s * .9, 1); dummy.updateMatrix(); kI.setMatrixAt(tn, dummy.matrix); tn++; }
+  tI.count = tn; kI.count = tn; tI.frustumCulled = false; kI.frustumCulled = false; if (tI.instanceColor) tI.instanceColor.needsUpdate = true; g.add(tI); g.add(kI); return n;
+}
+/* ---------- North Liberty, laid out from the supplied map ---------- */
+function nlBuild9() {
+  const d = DISTBY.maple, g = new THREE.Group(); scene.add(g); const K = 3.4, M = (px, py) => [d.x + (px - 310) * K, d.z + (py - 330) * K]; A9.nlBuilt = true;
+  const W = (arr) => arr.map(p => M(p[0], p[1])), rng = srng9(4242);
+  // road network outside the core grid (from the map)
+  road9(g, densify9(W([[150, 0], [215, 60], [262, 120], [285, 175], [298, 236]]), 40), 13, true);       // Hwy 965 diagonal in from the NW
+  road9(g, densify9(W([[404, 250], [420, 190], [470, 150], [554, 120]]), 40), 11, true);               // Mehaffey Bridge Rd towards the lake
+  road9(g, densify9(W([[404, 330], [470, 380], [520, 420], [554, 450]]), 40), 11, true);               // Dubuque St diagonal to the SE
+  road9(g, densify9(W([[60, 330], [216, 330]]), 40), 11, true);                                         // W Penn St to I-380
+  road9(g, densify9(W([[60, 470], [216, 424]]), 40), 11, true);                                         // Forevergreen Rd to I-380
+  road9(g, densify9(W([[404, 330], [554, 300]]), 40), 9, true);                                         // E Penn St
+  road9(g, densify9(W([[310, 424], [310, 554]]), 40), 11, true);                                        // Hwy 965 south toward Coralville
+  // fields + farms west and south of town (the white areas on the map)
+  for (const [a, b, c2, e, pal] of [[75, 165, 205, 325, [0x7aa63a, 0x93b94a]], [75, 345, 205, 465, [0xc9b04a, 0xb89a3a]], [226, 440, 300, 470, [0x6b4a2e, 0x7a5836]], [405, 390, 520, 520, [0x7aa63a, 0xc9b04a]], [130, 20, 240, 110, [0x93b94a, 0x7aa63a]], [415, 20, 520, 90, [0xb89a3a, 0xc9b04a]]]) { const p0 = M(a, b), p1 = M(c2, e); field9(g, Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), pal, rng); }
+  for (const [a, b] of [[110, 240], [90, 420], [150, 150], [440, 450], [260, 450]]) { const p = M(a, b); barn9(g, p[0], p[1], rng); }
+  // subdivisions with curving streets and cul-de-sacs (Swan Lake, Rolling Ln, Tartan Dr, Oak Ln ...)
+  let tot = 0; for (const [a, b, r, nm] of [[225, 125, 42, 'Swan Lake'], [330, 90, 44, 'Fox Valley'], [395, 95, 34, 'Rolling Hills'], [470, 255, 50, 'Oak Ln'], [430, 330, 36, 'Tartan'], [120, 265, 38, 'Lake Rd'], [190, 500, 28, 'Red Barn'], [235, 360, 28, 'Maple Ct']]) { const p = M(a, b); try { tot += subdiv9(g, p[0], p[1], r * K * .6, (a * 31 + b) | 0, 0) || 0; } catch (e) { console.warn('sub', e); } }
+  POIS.push({ kind: 'park', x: M(310, 40)[0], z: M(310, 40)[1], bx: M(310, 40)[0], bz: M(310, 40)[1], d: null, name: 'Swan Lake Neighborhood' });
+  console.log('NL outskirts houses', tot);
+}
+// I-380 on the west edge of the map as a real highway with traffic, and Coralville Lake in the NE
+(function () {
+  const d = DISTBY.maple; LAKES.push([d.x + 560, d.z - 930, 230], [d.x + 760, d.z - 800, 170]);
+  const x = d.x - 880, run = []; let best = [], cur = [];
+  for (let z = d.z - 1300; z <= d.z + 1100; z += 45) { const ok = landMask(x, z) > .6 && !inDistrict(x, z, 90) && heightNoHW(x, z) > .3; if (ok) cur.push({ x, z, h: Math.max(1.3, heightNoHW(x, z)) }); else { if (cur.length > best.length) best = cur; cur = []; } }
+  if (cur.length > best.length) best = cur; if (best.length > 4) { const pts = best; for (let pass = 0; pass < 6; pass++) for (let i = 1; i < pts.length - 1; i++) pts[i].h = (pts[i - 1].h + pts[i].h * 2 + pts[i + 1].h) / 4; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } HIGHWAYS.push({ pts, b: [x0 - 36, z0 - 36, x1 + 36, z1 + 36], w: 14, a: 'maple', bId: 'maple' }); }
+})();
+/* ---------- organic outskirts for every other town (random, never the same) ---------- */
+function townRing9(d) {
+  const rng = srng9(d.x * 7 + d.z * 13 + 5), g = new THREE.Group(); scene.add(g); let tot = 0;
+  const want = d.kind === 'city' ? 7 : 4, pal = d.biome === 4 ? [[0xc9a96a, 0xb8955a], [0x9a8a5a]] : d.biome === 1 ? [[0x3f6a3a, 0x4a7a3a], [0x5a7a3a]] : [[0x7aa63a, 0x93b94a], [0xc9b04a, 0xb89a3a]];
+  for (let t = 0; t < 60 && want > 0 && g.userData.n !== want; t++) { const a = rng() * TAU, r = d.half + 90 + rng() * 380, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r; if (!landOK9(x, z, 1.2) || inDistrict(x, z, 120) || slopeAt(x, z) > .1 || !(distToHighway(x, z) > 60)) continue; if (A9.subs.some(s => Math.hypot(s.x - x, s.z - z) < 200)) continue; const R = 70 + rng() * 40, n = subdiv9(g, x, z, R, (x * 3 + z) | 0, d.biome); if (n > 3) { A9.subs.push({ x, z }); g.userData.n = (g.userData.n || 0) + 1; tot += n; } }
+  if (d.biome !== 4) for (let t = 0, k = 0; t < 40 && k < 3; t++) { const a = rng() * TAU, r = d.half + 150 + rng() * 420, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r, w = 90 + rng() * 80, h = 70 + rng() * 70; if (A9.subs.some(s => Math.hypot(s.x - x, s.z - z) < 160)) continue; const before = g.children.length; field9(g, x - w / 2, z - h / 2, x + w / 2, z + h / 2, pal[0] === pal[0] ? pal : pal, rng); if (g.children.length > before) { k++; if (rng() < .6) barn9(g, x + w / 2 + 18, z, rng); } }
+  // a diagonal arterial road leaving town, with a middle stripe
+  for (let t = 0; t < 12; t++) { const a = rng() * TAU, x0 = d.x + Math.cos(a) * (d.half + 8), z0 = d.z + Math.sin(a) * (d.half + 8), L = 260 + rng() * 260, bend = (rng() - .5) * .8, pts = []; let ok = true; for (let i = 0; i <= 12; i++) { const q = i / 12, aa = a + bend * q, x = x0 + Math.cos(aa) * L * q, z = z0 + Math.sin(aa) * L * q; if (!landOK9(x, z, 1.2)) { ok = false; break; } pts.push([x, z]); } if (ok) { road9(g, densify9(pts, 30), 10, true); break; } }
+  console.log('ring', d.id, g.userData.n || 0, tot);
+}
+function updateExtraA(dt) {
+  if (G.mode !== 'play') return; A9.t -= dt; if (A9.t > 0) return; A9.t = 1.5;
+  try { const d = DISTBY.maple; if (!A9.nlBuilt && Math.hypot(P.x - d.x, P.z - d.z) < 1800) nlBuild9(); } catch (e) { A9.nlBuilt = true; console.warn('nlBuild9', e); }
+  try { for (const d of DIST) { if (d.id === 'maple' || A9.done[d.id]) continue; if (Math.hypot(P.x - d.x, P.z - d.z) < d.half + 900) { A9.done[d.id] = 1; townRing9(d); } } } catch (e) { console.warn('ring9', e); }
 }
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
@@ -4994,7 +5084,7 @@ function loadStep(dt) {
 function initScene2() { makeTextures(); makeMaterials(); initParticles(); initTracers(); initWorldMap(); P.mesh = makePerson({ shirt: 0xe8e2d4, pants: 0x2b3445, skin: 0xc68642, hair: 0x1b1410 }); scene.add(P.mesh); P.mesh.userData.P.hold.add(makeWeaponMesh('pistol')); P.wmesh = P.mesh.userData.P.hold.children[0]; initSkis(); initLifts(); initResortPois(); water.material.map = TEX.water; water.material.needsUpdate = true; applySettings(); }
 function updateGame(dt) {
   G.t += dt; G.time += dt * SET.daySpeed; if (G.time > 100000) G.time -= 1440 * 60;
-  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateExtra8(dt); updateExtra9(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
+  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateExtra8(dt); updateExtra9(dt); updateExtraA(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
   // wanted decay
   if (G.wanted > 0) { if (G.copSees) G.lastSeen = G.t; else if (G.t - G.lastSeen > 18) { G.wanted--; G.lastSeen = G.t; toast(G.wanted ? 'Wanted level lowered' : 'Wanted level cleared', 'good'); } }
   updateCamera(dt); updateChunks(P.x, P.z, G.ov ? 3 : 4.5); updateParticles(dt); updateTracers(dt); updateEnvironment(dt); updateBeam(G.t);
