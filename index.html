@@ -221,7 +221,7 @@ select{background:#1c1838;color:var(--fg);border:1px solid var(--line);border-ra
   </div>
   <div class="foot">Everything in this world is fictional. Drive, rob, fight and build a reputation. Sound needs a click to start, so press Play.</div>
 </div>
-<div id="touchwarn"><b>Keyboard and mouse needed.</b> This game is built for a desktop browser.</div>
+<div id="touchwarn"><b>Touch controls on.</b> Rotate your phone to landscape for the best view.</div>
 </div>
 <script>
 'use strict';
@@ -876,7 +876,7 @@ function cityTower(ch, rn, d, bx, bz, B) {
   } else if (v < .55) { // twin towers with a sky bridge
     const w = B * .32, h1 = H, h2 = H * (.7 + rn() * .2), ox = B * .24; enterable(ch, rn, bx - ox - w / 2, bz - w / 2, bx - ox + w / 2, bz + w / 2, h1, st, tint); enterable(ch, rn, bx + ox - w / 2, bz - w / 2, bx + ox + w / 2, bz + w / 2, h2, st, tint); const by = y + Math.min(h1, h2) * .6; ch.b('glass').box(bx - ox + w / 2, by, bz - 2.2, bx + ox - w / 2, by + 5, bz + 2.2, [1, 1, 1], 16, 16, {}); crown(bx - ox, bz, y + h1);
   } else if (v < .8) { // stepped stack
-    const W0 = B * (.6 + rn() * .22), tiers = [[1, .55], [.76, .3], [.52, .15]]; let yy = y, ti = 0; for (const t of tiers) { const w = W0 * t[0], hh = Math.max(8, H * t[1]), sh = (ti % 2 ? 1 : -1) * W0 * .1 * ti; tierBox(bx + sh, bz - sh * .6, w, w, yy, hh); yy += hh; ti++; } crown(bx, bz, yy); wallCollide(ch, bx - W0 * .62, bz - W0 * .62, bx + W0 * .62, bz + W0 * .62, yy);
+    const W0 = B * (.6 + rn() * .22), tiers = [[1, .55], [.76, .3], [.52, .15]]; let yy = y, ti = 0; for (const t of tiers) { const w = W0 * t[0], hh = Math.max(8, H * t[1]), sh = (ti % 2 ? 1 : -1) * W0 * .1 * ti; if (ti === 0) enterable(ch, rn, bx + sh - w / 2, bz - sh * .6 - w / 2, bx + sh + w / 2, bz - sh * .6 + w / 2, hh, st, tint); else tierBox(bx + sh, bz - sh * .6, w, w, yy, hh); yy += hh; ti++; } crown(bx, bz, yy); wallCollide(ch, bx - W0 * .62, bz - W0 * .62, bx + W0 * .62, bz + W0 * .62, yy);
   } else { // short fat office block with a roof garden
     const w = B * (.7 + rn() * .15), dd = B * (.5 + rn() * .25), hh = 22 + rn() * 22, ox = (rn() - .5) * (B - w), oz = (rn() - .5) * (B - dd); enterable(ch, rn, bx + ox - w / 2, bz + oz - dd / 2, bx + ox + w / 2, bz + oz + dd / 2, hh, st, tint); ch.b('lawn').box(bx + ox - w / 2 + 3, y + hh + .7, bz + oz - dd / 2 + 3, bx + ox + w / 2 - 3, y + hh + .9, bz + oz + dd / 2 - 3, vc(0x4f8a3f), 4, 4); 
   }
@@ -3614,7 +3614,7 @@ function initElev() {
   const g = new THREE.Group(); scene.add(g);
   const M = c => new THREE.MeshLambertMaterial({ color: c });
   const bx = (w, hh, dd, px, py, pz, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, dd), M(col)); m.position.set(px, py, pz); g.add(m); return m; };
-  const gy = GROUND; bx(len, 1.2, 15, (x0 + x1) / 2, gy + h, z, 0x3d3f44); bx(len, 1.1, .5, (x0 + x1) / 2, gy + h + 1.1, z - 7.2, 0xbdbdbd); bx(len, 1.1, .5, (x0 + x1) / 2, gy + h + 1.1, z + 7.2, 0xbdbdbd); bx(len, .05, .25, (x0 + x1) / 2, gy + h + .65, z, 0xf2c14e);
+  const gy = GROUND; bx(len, 1.2, 13, (x0 + x1) / 2, gy + h, z, 0x3d3f44); bx(len, 1.1, .5, (x0 + x1) / 2, gy + h + 1.1, z - 6.2, 0xbdbdbd); bx(len, 1.1, .5, (x0 + x1) / 2, gy + h + 1.1, z + 6.2, 0xbdbdbd); bx(len, .05, .25, (x0 + x1) / 2, gy + h + .65, z, 0xf2c14e);
   const off = d.rw / 2 + 1.4; // pillars stand on the sidewalks, mid-block, never in the road
   for (let k = 0; k < d.n; k++) { const x = d.x0 + k * d.sp + d.sp / 2; if (x < x0 || x > x1) continue; for (const sd of [-1, 1]) bx(1.6, h, 1.6, x, gy + h / 2, z + sd * off, 0x8f8f92); bx(2, 1.5, off * 2 + 3, x, gy + h - .5, z, 0x8f8f92); }
   const cars = []; for (let i = 0; i < 24; i++) { const c = bx(2, 1.4, 4.2, 0, gy + h + 1.3, 0, [0xc0392b, 0x2e6fa0, 0xe9e9e9, 0x222222, 0xe0b030][i % 5]); const dir = i % 2 ? 1 : -1; cars.push({ m: c, x: rr(x0, x1), dir, v: rr(18, 30), lane: dir * 3.4 }); }
@@ -3879,7 +3879,7 @@ let RAMPS = false;
 function initRamps() {
   if (!ELEV || ELEV.off || RAMPS) return; RAMPS = true;
   const top = ELEV.h + .6, gy = GROUND + .1, dummy = { disposed: false };
-  FLOORS.push({ ch: dummy, x0: ELEV.x0, x1: ELEV.x1, z0: ELEV.z - 7.3, z1: ELEV.z + 7.3, ya: top, yb: top });
+  FLOORS.push({ ch: dummy, x0: ELEV.x0, x1: ELEV.x1, z0: ELEV.z - 6.5, z1: ELEV.z + 6.5, ya: top, yb: top });
   // both ends of the elevated highway wind down in a compact square spiral instead of a long straight taper
   for (const sg of [-1, 1]) spiral8(sg, top, gy, dummy);
   const mat = new THREE.MeshLambertMaterial({ color: 0x4a4c52 }), Lg = 170;
@@ -4630,16 +4630,14 @@ function call911_7(kind) {
 /* ---------- phone UI ---------- */
 let ph7El = null;
 function ensurePhone7() {
-  if (ph7El) return; ph7El = document.createElement('div'); ph7El.style.cssText = 'position:fixed;right:18px;top:70px;width:330px;background:#0b0f14f5;color:#fff;border:3px solid #2b3440;border-radius:26px;padding:16px 16px 20px;font:600 13px system-ui,sans-serif;z-index:70;display:none;box-shadow:0 10px 40px #000a;max-height:80vh;overflow:auto';
-  document.body.appendChild(ph7El);
+  if (ph7El) return; ph7El = document.createElement('div'); ph7El.style.cssText = 'padding:2px 2px 10px;color:#fff;font:600 13px system-ui,sans-serif';
   ph7El.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; phoneAct7(b.dataset.a); e.stopPropagation(); });
-  addEventListener('keydown', e => { if (!PH.open) return; const c = e.code; if (c === 'Escape') { PH.open = false; ph7El.style.display = 'none'; e.stopImmediatePropagation(); } else if (/^Digit[1-9]$/.test(c)) { const b = ph7El.querySelectorAll('[data-a]')[+c.slice(5) - 1 + 4]; if (b) phoneAct7(b.dataset.a); e.stopImmediatePropagation(); } }, true);
 }
 function phoneAct7(a) {
   const [k, v1, v2] = a.split(':'); const lot = PH.lots[+v1];
   if (k === 'tab') { PH.tab = +v1; PH.page = 0; PH.msg = ''; }
   else if (k === 'app') { PH.app = true; PH.tab = +v1; PH.page = 0; PH.msg = ''; }
-  else if (k === 'home') { PH.app = false; PH.msg = ''; }
+  else if (k === 'home') { PH.app = false; PH.msg = ''; phoneHome(); return; }
   else if (k === 'wp') { G.waypoint = { x: +v1, z: +v2 }; PH.msg = 'Waypoint set - follow the pink marker on your map.'; try { toast('Waypoint set'); } catch (e) { } }
   else if (k === 'buy' && lot && !lot.owned) { if (G.money >= lot.price) { addMoney(-lot.price, 'Land purchase'); lot.owned = true; lot.state = 'empty'; lot.sign.material.map = signTexture('OWNED', '#1d6b3a', '#fff', 'Build here'); lot.sign.material.needsUpdate = true; PH.msg = 'You bought the lot for $' + lot.price.toLocaleString() + '. Choose what to build.'; } else PH.msg = 'Not enough money.'; }
   else if (k === 'sel') { PH.sel = +v1; PH.tab = 1; PH.page = 0; }
@@ -4649,7 +4647,7 @@ function phoneAct7(a) {
   else if (k === 'gbuy') { if (PH.garages >= 4) PH.msg = 'You own the max number of garages.'; else if (G.money >= 9000) { addMoney(-9000, 'Garage'); PH.garages++; PH.msg = 'Garage bought: +4 parking slots.'; } else PH.msg = 'Need $9,000.'; }
   else if (k === 'store') { const v = P.veh; if (!v) PH.msg = 'Get in the car you want to store first.'; else if (PH.stored.length >= PH.garages * 4) PH.msg = 'Garage full - buy another garage.'; else { PH.stored.push({ type: v.type, paint: v.paint, name: v.type }); exitVehicle(); if (!P.veh) { v.remove = true; PH.msg = 'Car stored.'; } else PH.stored.pop(); } }
   else if (k === 'take') { const s = PH.stored[+v1]; if (s) { const a2 = P.h || 0; const nv = spawnVehicle(s.type, P.x + Math.sin(a2) * 5, P.z + Math.cos(a2) * 5, a2, { paint: s.paint }); nv.owner = 'player'; PH.stored.splice(+v1, 1); PH.msg = 'Car ready outside.'; } }
-  else if (k === 'job') { startJob7(+v1); PH.open = false; ph7El.style.display = 'none'; return; }
+  else if (k === 'job') { startJob7(+v1); closeOverlay(); return; }
   else if (k === 'jp') { PH.jobPage = Math.max(0, Math.min(Math.floor((JOBS7.length - 1) / 6), PH.jobPage + +v1)); }
   else if (k === 'quit') { PH.job = null; showHint(''); PH.msg = 'Job cancelled.'; }
   else if (k === '911') call911_7(v1);
@@ -4701,8 +4699,7 @@ function parkSign7() {
 }
 function updateExtra7(dt) {
   if (G.mode === 'title') return; ensurePhone7(); if (!PH.init && N6.done) { try { initLots7(); } catch (e) { console.warn('lots', e); PH.init = true; } }
-  if (pressed['KeyP']) { PH.open = !PH.open; ph7El.style.display = PH.open ? 'block' : 'none'; if (PH.open) { try { document.exitPointerLock(); } catch (e) { } renderPhone7(); } }
-  if (PH.open && (G.t * 2 | 0) !== PH.rt) { PH.rt = G.t * 2 | 0; renderPhone7(); }
+  if (G.ov === 'phone' && PH.app && ph7El.isConnected && (G.t * 2 | 0) !== PH.rt) { PH.rt = G.t * 2 | 0; renderPhone7(); }
   if (G.mode !== 'play') return; updateLots7(dt); updateJob7(dt); updateCrime7(dt); if (N6.falls && !PH.park) { try { parkSign7(); } catch (e) { console.warn('park', e); PH.park = true; } }
 }
 /* ---------- North Liberty, Iowa (inspired by the real town; NOT a 1:1 map) ---------- */
@@ -4741,6 +4738,11 @@ function initNL7() {
 }
 let nlT7 = 0;
 function updateNL7(dt) { if (G.mode !== 'play') return; if (!NL7.done && N6.done) { try { initNL7(); } catch (e) { console.warn('NL', e); NL7.done = true; } } if (NL7.dish) NL7.dish.rotation.y += dt * .05; }
+
+/* integrate with the original phone: extra apps on its home screen */
+function openPh7(tab) { ensurePhone7(); PH.app = true; PH.tab = tab; PH.page = 0; PH.msg = ''; setScreen(ph7El, () => phoneHome()); renderPhone7(); }
+const _ph7Home = phoneHome;
+phoneHome = function () { _ph7Home(); const h = $('pScreen').firstChild; if (!h) return; for (const [n, c, ic, tab] of [['Plots', '#2f7de1', '\u25A6', 0], ['Garage', '#b8691f', '\u2302', 2], ['Gigs', '#2a9a4a', '\u2692', 3], ['911', '#c0392b', '!', 4], ['GPS', '#7a4ad8', '\u2316', 5]]) { const b = document.createElement('button'); b.className = 'app'; b.innerHTML = '<i style="background:' + c + '">' + ic + '</i>' + n; b.onclick = () => { sndUI('click'); openPh7(tab); }; h.appendChild(b); } };
 /* ---------- v41: traffic lights, street names, docks + moored boats, spiral highway entrances ---------- */
 const TL8 = { pool: [], t: 0, cache: {} };
 const NSN8 = ['Kansas Ave', 'Jasper Ave', 'Jones Blvd', 'Zeller St', 'Hwy 965', 'Front St', 'Dubuque St', 'Pheasant Ln', 'Mehaffey Bridge Rd'], NSN8_OLD = ['Jones Blvd', 'Zeller St', 'Kansas Ave', 'Dubuque St', 'Hwy 965', 'Front St', 'Scales Bend Rd', 'Mehaffey Bridge Rd', 'Coral Ridge Ave', 'Juniper St', 'Naples Ave'];
@@ -4999,6 +5001,170 @@ function updateExtraA(dt) {
   try { const d = DISTBY.maple; if (!A9.nlBuilt && Math.hypot(P.x - d.x, P.z - d.z) < 1800) nlBuild9(); } catch (e) { A9.nlBuilt = true; console.warn('nlBuild9', e); }
   try { for (const d of DIST) { if (d.id === 'maple' || A9.done[d.id]) continue; if (Math.hypot(P.x - d.x, P.z - d.z) < d.half + 900) { A9.done[d.id] = 1; townRing9(d); } } } catch (e) { console.warn('ring9', e); }
 }
+/* ---------- v44: mobile / touch controls ---------- */
+const TCH = { on: false, hold: {}, joyId: null, lookId: null, jc: [0, 0], ll: [0, 0] };
+function mobileInit() {
+  TCH.on = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || (navigator.maxTouchPoints || 0) > 0 || /[?&]touch=1/.test(location.search); if (!TCH.on) return;
+  document.body.classList.add('tch');
+  if (!document.querySelector('meta[name=viewport]')) { const m = document.createElement('meta'); m.name = 'viewport'; m.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; document.head.appendChild(m); }
+  const st = document.createElement('style'); st.textContent = `body.tch #touchwarn{display:none!important}
+#tc{position:fixed;inset:0;z-index:21;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none;display:none}
+#tc.on{display:block}
+#tc .zone{position:absolute;pointer-events:auto;touch-action:none}
+#tcJoy{left:0;bottom:0;width:46%;height:62%}
+#tcLook{right:0;top:0;width:54%;height:100%}
+#tc .base{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none}
+#tc .knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+#tc .b{position:absolute;pointer-events:auto;touch-action:none;width:54px;height:54px;border-radius:50%;background:rgba(20,16,40,.55);border:2px solid rgba(255,255,255,.35);color:#fff;font:700 12px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05}
+#tc .b.on{background:rgba(255,79,123,.7)}
+#tc .b.fire{width:70px;height:70px;font-size:13px;background:rgba(255,59,77,.5)}
+body.tch #phoneWrap{right:1vw;width:270px;height:min(560px,96vh)}
+body.tch #phoneWrap.open{transform:translateY(-1vh)}
+@media (max-height:480px){body.tch #hud{transform:scale(.8);transform-origin:top left}}`; document.head.appendChild(st);
+  const tc = document.createElement('div'); tc.id = 'tc'; tc.innerHTML = '<div class="zone" id="tcLook"></div><div class="zone" id="tcJoy"><div class="base" id="tcBase"><div class="knob" id="tcKnob"></div></div></div>'; document.body.appendChild(tc);
+  const key = (c, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true, cancelable: true }));
+  const tap = c => { key(c, true); setTimeout(() => key(c, false), 60); };
+  // buttons: [label, right, bottom, type, arg]
+  const BT = [['FIRE', 16, 18, 'fire'], ['JUMP', 96, 18, 'hold', 'Space'], ['E', 16, 104, 'tap', 'KeyE'], ['CAR', 80, 96, 'tap', 'KeyF'], ['AIM', 142, 96, 'aim'], ['RUN', 148, 24, 'toggle', 'ShiftLeft'], ['RELOAD', 16, 176, 'tap', 'KeyR'], ['WEAPON', 80, 168, 'fn', 'w'], ['PHONE', 16, 248, 'tap', 'KeyP'], ['MAP', 80, 240, 'tap', 'KeyM'], ['BAG', 144, 168, 'tap', 'KeyI'], ['HORN', 144, 240, 'hold', 'KeyH'], ['SIT', 208, 168, 'tap', 'KeyC'], ['CAM', 208, 240, 'tap', 'KeyV'], ['II', 0, 0, 'tap', 'Escape']];
+  for (const [lab, r, b, type, arg] of BT) { const e = document.createElement('div'); e.className = 'b' + (type === 'fire' ? ' fire' : ''); e.textContent = lab; if (lab === 'II') { e.style.cssText = 'left:max(10px,env(safe-area-inset-left));top:10px;width:40px;height:40px'; } else { e.style.right = 'max(' + r + 'px,env(safe-area-inset-right))'; e.style.bottom = 'max(' + b + 'px,env(safe-area-inset-bottom))'; }
+    const ts = ev => { ev.preventDefault(); ev.stopPropagation(); if (type === 'fire') { mouse.l = true; mouse.lp = true; e.classList.add('on'); } else if (type === 'hold') { key(arg, true); e.classList.add('on'); } else if (type === 'tap') tap(arg); else if (type === 'aim') { mouse.r = !mouse.r; e.classList.toggle('on', mouse.r); } else if (type === 'toggle') { TCH.hold[arg] = !TCH.hold[arg]; key(arg, TCH.hold[arg]); e.classList.toggle('on', TCH.hold[arg]); } else if (type === 'fn') { try { cycleWeapon(1); } catch (x) { } } };
+    const te = ev => { ev.preventDefault(); if (type === 'fire') { mouse.l = false; e.classList.remove('on'); } else if (type === 'hold') { key(arg, false); e.classList.remove('on'); } };
+    e.addEventListener('touchstart', ts, { passive: false }); e.addEventListener('touchend', te, { passive: false }); e.addEventListener('touchcancel', te, { passive: false }); tc.appendChild(e); }
+  // joystick
+  const jz = $('tcJoy'), base = $('tcBase'), knob = $('tcKnob'), R = 50; const setDirs = (dx, dy) => { const m = Math.hypot(dx, dy) / R, f = (c, on) => { if (!!keys[c] !== on) key(c, on); }; f('KeyW', dy < -.28 * R); f('KeyS', dy > .28 * R); f('KeyA', dx < -.28 * R); f('KeyD', dx > .28 * R); if (!TCH.hold.ShiftLeft) f('ShiftLeft', m > 1.15); };
+  const jmove = t => { let dx = t.clientX - TCH.jc[0], dy = t.clientY - TCH.jc[1]; const m = Math.hypot(dx, dy); if (m > R * 1.3) { TCH.jc[0] += dx / m * (m - R * 1.3); TCH.jc[1] += dy / m * (m - R * 1.3); dx = t.clientX - TCH.jc[0]; dy = t.clientY - TCH.jc[1]; } const mm = Math.min(R, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); knob.style.transform = 'translate(' + Math.cos(a) * mm + 'px,' + Math.sin(a) * mm + 'px)'; setDirs(dx, dy); };
+  jz.addEventListener('touchstart', ev => { ev.preventDefault(); const t = ev.changedTouches[0]; TCH.joyId = t.identifier; TCH.jc = [t.clientX, t.clientY]; base.style.display = 'block'; base.style.left = (t.clientX - 60) + 'px'; base.style.top = (t.clientY - 60) + 'px'; base.style.position = 'fixed'; knob.style.transform = ''; }, { passive: false });
+  jz.addEventListener('touchmove', ev => { ev.preventDefault(); for (const t of ev.changedTouches) if (t.identifier === TCH.joyId) jmove(t); }, { passive: false });
+  const jend = ev => { for (const t of ev.changedTouches) if (t.identifier === TCH.joyId) { TCH.joyId = null; base.style.display = 'none'; setDirs(0, 0); if (!TCH.hold.ShiftLeft) key('ShiftLeft', false); } };
+  jz.addEventListener('touchend', jend); jz.addEventListener('touchcancel', jend);
+  // look
+  const lz = $('tcLook'); lz.addEventListener('touchstart', ev => { ev.preventDefault(); const t = ev.changedTouches[0]; TCH.lookId = t.identifier; TCH.ll = [t.clientX, t.clientY]; }, { passive: false });
+  lz.addEventListener('touchmove', ev => { ev.preventDefault(); for (const t of ev.changedTouches) if (t.identifier === TCH.lookId) { mouse.dx += (t.clientX - TCH.ll[0]) * 1.8; mouse.dy += (t.clientY - TCH.ll[1]) * 1.8; TCH.ll = [t.clientX, t.clientY]; } }, { passive: false });
+  const lend = ev => { for (const t of ev.changedTouches) if (t.identifier === TCH.lookId) TCH.lookId = null; }; lz.addEventListener('touchend', lend); lz.addEventListener('touchcancel', lend);
+  document.addEventListener('touchmove', e => { if (G.mode === 'play' && !G.ov) e.preventDefault(); }, { passive: false });
+  setInterval(() => { const show = G.mode === 'play' && !G.ov && !G.dead; tc.classList.toggle('on', show); if (G.mode === 'play') locked = true; if (!show) { for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) if (keys[c]) key(c, false); mouse.l = false; } }, 150);
+  // fullscreen on first touch of the play button (hides browser bars)
+  document.addEventListener('touchend', function fs() { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => { }); } catch (e) { } document.removeEventListener('touchend', fs); }, { once: true });
+}
+try { mobileInit(); } catch (e) { console.warn('mobile', e); }
+/* ---------- v45: more 911 incident types, NPC chatter, credits screen ---------- */
+const C9 = { reported: new WeakSet(), bub: null, bt: 6, bp: null, bl: 0 };
+call911_7 = function (kind) {
+  const found = [], add = (o, x, z, what, type) => { const d = Math.hypot(x - P.x, z - P.z); if (d < 140 && !C9.reported.has(o)) found.push({ o, x, z, what, type, d }); };
+  for (const v of vehicles) { if (v === P.veh || !v.mesh) continue; const sub = !['boat', 'jetski'].includes(v.type) && heightAt(v.x, v.z) < -.6 && !v.static; if (sub) add(v, v.x, v.z, 'a vehicle in the water', 'water'); else if (v.burn > 0) add(v, v.x, v.z, 'a burning vehicle', 'fire'); else if (v.dead || v.hp < v.maxHp * .5) add(v, v.x, v.z, 'a crashed car', 'crash'); }
+  for (const p of peds) { if (p.dead || p.state === 'ko') add(p, p.x, p.z, p.dead ? 'an unresponsive person' : 'an injured person', 'injured'); else if (p.mugger && !p.dead) add(p, p.x, p.z, 'a robbery suspect', 'crime'); else if (p.wid && p.kind === 'civ' && !p.mil) add(p, p.x, p.z, 'a person with a weapon', 'crime'); else if (p.state === 'cower' || p.state === 'flee') add(p, p.x, p.z, 'a disturbance', 'crime'); }
+  found.sort((a, b) => a.d - b.d); const f = found[0];
+  if (!f) { PH.msg = 'Dispatcher: "I don\'t see an emergency near you. Please describe what happened."'; return; }
+  C9.reported.add(f.o); G.called911 = G.t;
+  const eta = Math.round(f.d / 14) + 8;
+  if (f.type === 'fire' || f.type === 'crash' || f.type === 'water') try { dispatchFire(f.x, f.z); } catch (e) { }
+  if (f.type !== 'injured' || kind !== 'ems') try { investigate(f.x, f.z); } catch (e) { }
+  if (f.type === 'injured' && !f.o.dead) setTimeout(() => { try { if (!f.o.dead) { f.o.state = 'up'; f.o.hp = Math.max(f.o.hp || 0, 40); f.o.t = 3; toast('Paramedics treated the injured person.'); } } catch (e) { } }, eta * 1000);
+  PH.msg = 'Dispatcher: "' + (kind === 'ems' ? 'Paramedics' : kind === 'fire' ? 'Fire rescue' : 'Units') + ' en route to ' + f.what + ' (' + Math.round(f.d) + 'm from you), ETA ' + eta + 's. You are not a suspect."';
+};
+const SAY9 = {
+  rain: ['Ugh, this rain.', 'Should have brought an umbrella.', 'Great, I am soaked.'], night: ['It is getting late.', 'Dark out here...', 'Almost time to head home.'], cop: ['Is that the police?!', 'What is going on?', 'Stay away from me!'],
+  day: ['Nice weather today!', 'Beautiful day.', 'Have you tried the food trucks?', 'I love this town.', 'Traffic is crazy today.', 'Gotta get to work.', 'Did you see the game?', 'My feet hurt.'], car: ['Nice car!', 'Watch where you are driving!', 'Slow down!']
+};
+function bubble9(p, txt) {
+  if (!C9.bub) { C9.bub = document.createElement('div'); C9.bub.style.cssText = 'position:fixed;z-index:19;pointer-events:none;background:rgba(255,255,255,.92);color:#111;font:600 13px system-ui,sans-serif;padding:5px 10px;border-radius:12px;transform:translate(-50%,-100%);display:none;white-space:nowrap;box-shadow:0 2px 8px #0006'; document.body.appendChild(C9.bub); }
+  C9.bp = p; C9.bub.textContent = txt; C9.bl = 3.6;
+}
+function updateExtraC(dt) {
+  if (G.mode !== 'play') return;
+  if (C9.bub) { if (C9.bl > 0 && C9.bp && !C9.bp.dead && !G.ov) { C9.bl -= dt; const v = new THREE.Vector3(C9.bp.x, (C9.bp.y || GROUND) + 2.3, C9.bp.z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1.1) { C9.bub.style.display = 'block'; C9.bub.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; C9.bub.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; } else C9.bub.style.display = 'none'; } else C9.bub.style.display = 'none'; }
+  C9.bt -= dt; if (C9.bt > 0) return; C9.bt = 5 + Math.random() * 6;
+  const near = peds.filter(p => p.kind === 'civ' && !p.dead && !p.akshay && !p.mil && p.state !== 'inside' && Math.hypot(p.x - P.x, p.z - P.z) < 16); if (!near.length) return; const p = pick(near), hr = (G.time / 60) % 24;
+  const pool = G.wanted > 0 ? SAY9.cop : (typeof WX !== 'undefined' && WX.type && /rain|storm/.test(WX.type)) ? SAY9.rain : P.veh && Math.random() < .35 ? SAY9.car : (hr > 21 || hr < 5) ? SAY9.night : SAY9.day;
+  bubble9(p, pick(pool));
+}
+function creditsInit9() {
+  const m = $('menu'); if (!m || $('btnCredits')) return; const b = document.createElement('button'); b.id = 'btnCredits'; b.textContent = 'Credits'; m.appendChild(b);
+  const ov = document.createElement('div'); ov.id = 'credOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(8,6,16,.94);color:#f4eefc;display:none;overflow:hidden;font-family:Rajdhani,system-ui,sans-serif;text-align:center';
+  ov.innerHTML = '<div id="credRoll" style="position:absolute;left:0;right:0;top:100%;padding:0 20px;line-height:1.9;font-size:20px"><div style="font:700 64px Bebas Neue,Impact,sans-serif;color:#ff4f7b">SUNSET OUTLAWS</div><div style="opacity:.7">An open world crime sandbox</div><br><br><b style="color:#ffb347">DESIGN &amp; DIRECTION</b><br>You - the player who kept asking for more<br><br><b style="color:#ffb347">BUILT WITH</b><br>Claude (Anthropic) - code, worlds and systems<br>Three.js r128 - 3D engine (MIT license)<br>Web Audio API - procedural sound<br><br><b style="color:#ffb347">FONTS</b><br>Bebas Neue &amp; Rajdhani (SIL Open Font License)<br><br><b style="color:#ffb347">REAL-WORLD INSPIRATION</b><br>North Liberty, Iowa and its street map<br>Miami, Singapore and small-town Main Streets<br><br><b style="color:#ffb347">WORLD</b><br>Port Valencia - Dustwater - Pinecrest - Brackwater - Ridgeview - North Liberty<br><br><b style="color:#ffb347">SPECIAL THANKS</b><br>Akshay, for the screaming<br>Every NPC who walked into traffic<br><br><br>Thanks for playing.<br><br><small style="opacity:.5">Click anywhere to close</small></div>'; document.body.appendChild(ov);
+  const roll = ov.querySelector('#credRoll'); let raf = 0, y = 0; const stop = () => { cancelAnimationFrame(raf); ov.style.display = 'none'; };
+  b.onclick = () => { ov.style.display = 'block'; y = innerHeight; const tick = () => { y -= 1.1; roll.style.top = y + 'px'; if (y < -roll.offsetHeight) y = innerHeight; raf = requestAnimationFrame(tick); }; tick(); }; ov.onclick = stop;
+}
+try { creditsInit9(); } catch (e) { console.warn('credits', e); }
+/* ---------- v46: relief (bump) maps generated from the existing procedural textures ---------- */
+const D9 = { done: false };
+function bumpFrom9(img, size, contrast, blur) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.drawImage(img, 0, 0, size, size);
+  const id = x.getImageData(0, 0, size, size), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { let l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; l = 128 + (l - 128) * contrast; l = l < 0 ? 0 : l > 255 ? 255 : l; d[i] = d[i + 1] = d[i + 2] = l; d[i + 3] = 255; }
+  x.putImageData(id, 0, 0); if (blur) { x.filter = 'blur(' + blur + 'px)'; x.drawImage(c, 0, 0); x.filter = 'none'; }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+function applyBump9() {
+  D9.done = true; const cache = new Map(); let n = 0;
+  for (const k in MAT) { const m = MAT[k]; if (!m || !m.map || !m.map.image || m.bumpMap || !m.isMeshStandardMaterial) continue; const img = m.map.image; if (!img.width) continue;
+    const facade = img.width >= 1024, ground = /^(terrain|lawn)$/.test(k), road = /road|hwy|cross|asphalt|pavement/.test(k);
+    let bt = cache.get(m.map); if (!bt) { bt = bumpFrom9(img, facade ? 512 : 256, facade ? 1.4 : road ? 1.2 : 1.0, facade ? .6 : 0); bt.repeat.copy(m.map.repeat); bt.offset.copy(m.map.offset); cache.set(m.map, bt); }
+    m.bumpMap = bt; m.bumpScale = facade ? .55 : ground ? .45 : road ? .5 : .45; m.needsUpdate = true; n++; }
+  console.log('bump maps', n);
+}
+function updateExtraD() { if (!D9.done && typeof MAT !== 'undefined' && MAT.road) { try { applyBump9(); } catch (e) { D9.done = true; console.warn('bump9', e); } } }
+/* ---------- v47: NPC personas, daily schedules (work / lunch / home), couples, nameplates ---------- */
+const E9 = { FN: ['Dana', 'Marcus', 'Priya', 'Luis', 'Chen', 'Tasha', 'Owen', 'Sofia', 'Jamal', 'Ivy', 'Noah', 'Rosa', 'Kai', 'Elena', 'Theo', 'Mina', 'Caleb', 'Zoe', 'Hector', 'Amara', 'Gus', 'Lena'], LN: ['Ruiz', 'Patel', 'Nguyen', 'Brooks', 'Kim', 'Alvarez', 'Reed', 'Okafor', 'Silva', 'Novak', 'Hayes', 'Tran', 'Moreno', 'Fischer', 'Dunn', 'Singh'],
+  JOBS: [['Barista', 'the morning rush'], ['Nurse', 'my shift at the clinic'], ['Teacher', 'a stack of grading'], ['Mechanic', 'a car that will not start'], ['Cashier', 'a long line at the register'], ['Accountant', 'quarterly reports'], ['Delivery driver', 'a late package'], ['Electrician', 'a wiring job'], ['Librarian', 'overdue books'], ['Chef', 'the lunch special'], ['Student', 'a big exam'], ['Retiree', 'nothing but free time'], ['Lifeguard', 'sunscreen'], ['Barber', 'a full appointment book'], ['Farmer', 'the harvest'], ['Software dev', 'a bug I cannot find']], bub: null, bt: 0, tag: null };
+function pers9(p) { if (p.pers) return p.pers; const j = pick(E9.JOBS), r = Math.random(); return p.pers = { name: pick(E9.FN) + ' ' + pick(E9.LN), job: j[0], gripe: j[1], sched: r < .38 ? 'worker' : r < .8 ? 'errands' : 'night', act: 'out for a walk', hold: 0, flags: {} }; }
+function nearEntry9(p, maxD) { let b = null, bd = maxD * maxD; for (const e of ENTRIES) { if (e.ch.disposed) continue; const d2 = (e.x - p.x) * (e.x - p.x) + (e.z - p.z) * (e.z - p.z); if (d2 < bd) { bd = d2; b = e; } } return b; }
+function goIn9(p, act, holdMin, maxD) { const e = nearEntry9(p, maxD || 500); if (!e) return false; p.state = 'goin'; p.tgt = e; p.t = 45; p.pers.act = act; p.pers.pendHold = holdMin; return true; }
+function routine9(p, dt) {
+  const q = pers9(p); const hr = (G.time / 60) % 24, F = q.flags;
+  if (p.state === 'inside' && q.pendHold) { q.hold = G.time + q.pendHold; q.pendHold = 0; }
+  if (p.state === 'inside') { if (q.hold > G.time) p.t = Math.max(p.t, 3); else if (q.hold) { q.hold = 0; q.act = 'out for a walk'; } }
+  else if (q.pendHold && p.state !== 'goin') { q.pendHold = 0; q.act = 'out for a walk'; }
+  p.rt = (p.rt === undefined ? Math.random() * 3 : p.rt) - dt; if (p.rt > 0) return; p.rt = 3 + Math.random() * 3;
+  if (hr >= 3.5 && hr < 5) { q.flags = {}; }
+  if (p.state !== 'walk' && p.state !== 'pause') return; if (!isFinite(p.x)) return;
+  if ((hr >= 21.5 || hr < 4) && q.sched !== 'night' && !F.home) { if (goIn9(p, 'heading home for the night', ((30 - hr) % 24 + (hr >= 21.5 ? 0 : 0)) * 60 > 0 ? (((6 - hr + 24) % 24) * 60) : 300, 600)) F.home = 1; return; }
+  if (q.sched === 'worker' && hr >= 7 && hr < 10 && !F.work) { if (goIn9(p, 'heading to work as a ' + q.job.toLowerCase(), 240, 500)) F.work = 1; return; }
+  if (hr >= 12 && hr < 14 && !F.lunch && q.sched !== 'night') { if (goIn9(p, 'out for lunch', 40, 400)) F.lunch = 1; return; }
+  if (hr >= 17 && hr < 20 && !F.dinner && Math.random() < .5) { if (goIn9(p, 'grabbing dinner', 60, 400)) F.dinner = 1; return; }
+  if (!q.mate && p.state === 'walk' && Math.random() < .12) for (const o of peds) { if (o !== p && o.kind === 'civ' && !o.dead && !o.kid && !o.akshay && o.state === 'walk' && !(o.pers && o.pers.mate) && Math.hypot(o.x - p.x, o.z - p.z) < 5) { const oq = pers9(o); q.mate = o; oq.mate = p; oq.follow = true; oq.sched = q.sched; oq.act = 'out with ' + q.name.split(' ')[0]; q.act = 'out with ' + oq.name.split(' ')[0]; break; } }
+  if (Math.hypot(p.x - P.x, p.z - P.z) < 9 && Math.random() < .25) { const L = q.act.startsWith('heading to work') ? ['I am going to be late for work!', 'Another day as a ' + q.job.toLowerCase() + '...'] : q.act === 'out for lunch' ? ['I am starving.', 'Lunch break at last.'] : q.act.startsWith('heading home') ? ['Time to call it a night.', 'I just want my bed.'] : ['Ever think about ' + q.gripe + '?', 'I am ' + q.name.split(' ')[0] + '. Long day.']; if (typeof bubble9 === 'function') bubble9(p, pick(L)); }
+}
+const _up9 = updatePed;
+updatePed = function (p, dt) {
+  _up9(p, dt);
+  if (p.kind !== 'civ' || p.dead || p.kid || p.akshay || p.mil) return;
+  try {
+    routine9(p, dt); const q = p.pers;
+    if (q && q.follow && q.mate && !q.mate.dead && q.mate.state === 'walk' && p.state === 'walk') { const l = q.mate, hx = Math.sin(l.h), hz = Math.cos(l.h), tx = l.x - hx * .5 + hz * 1.3, tz = l.z - hz * .5 - hx * 1.3; p.ax = l.ax; p.dir = l.dir; p.side = l.side; const k = Math.min(1, dt * 2.2); p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; }
+    else if (q && q.follow && (!q.mate || q.mate.dead)) { q.follow = false; q.mate = null; }
+  } catch (e) { if (!E9.err) { E9.err = 1; console.warn('routine9', e); } }
+};
+function updateExtraE(dt) {
+  if (G.mode !== 'play') return; if (!E9.tag) { E9.tag = document.createElement('div'); E9.tag.style.cssText = 'position:fixed;z-index:18;pointer-events:none;background:rgba(10,12,24,.78);color:#fff;font:600 12px system-ui,sans-serif;padding:3px 8px;border-radius:8px;transform:translate(-50%,-100%);display:none;white-space:nowrap;border:1px solid rgba(255,255,255,.25)'; document.body.appendChild(E9.tag); }
+  E9.bt -= dt; if (E9.bt > 0) return; E9.bt = .15; let best = null, bd = 49;
+  if (!G.ov && !P.veh) for (const p of peds) { if (!p.pers || p.dead || p.state === 'inside' || p.kind !== 'civ') continue; const d = (p.x - P.x) * (p.x - P.x) + (p.z - P.z) * (p.z - P.z); if (d < bd) { bd = d; best = p; } }
+  if (!best) { E9.tag.style.display = 'none'; return; }
+  const v = new THREE.Vector3(best.x, (best.y || GROUND) + 2.6, best.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05) { E9.tag.style.display = 'none'; return; }
+  const q = best.pers; E9.tag.textContent = q.name + ' · ' + q.job + ' · ' + q.act; E9.tag.style.display = 'block'; E9.tag.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; E9.tag.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+}
+/* ---------- v48: highways never cut through towns - detour around each district's outskirts ---------- */
+(function rerouteHighways() {
+  const R = d => d.half + 60, inside = (x, z, d) => Math.abs(x - d.x) < d.half - 4 && Math.abs(z - d.z) < d.half - 4;
+  const perim = (d, x, z) => { const r = R(d), dx = x - d.x, dz = z - d.z; let px = clamp(dx, -r, r), pz = clamp(dz, -r, r); const ex = r - Math.abs(px), ez = r - Math.abs(pz); if (ex < ez) px = (px < 0 ? -1 : 1) * r; else pz = (pz < 0 ? -1 : 1) * r;
+    let t; if (pz === -r) t = px + r; else if (px === r) t = 2 * r + (pz + r); else if (pz === r) t = 4 * r + (r - px); else t = 6 * r + (r - pz); return { t, x: d.x + px, z: d.z + pz }; };
+  const at = (d, t) => { const r = R(d), L = 8 * r; t = ((t % L) + L) % L; if (t < 2 * r) return [d.x - r + t, d.z - r]; if (t < 4 * r) return [d.x + r, d.z - r + (t - 2 * r)]; if (t < 6 * r) return [d.x + r - (t - 4 * r), d.z + r]; return [d.x - r, d.z + r - (t - 6 * r)]; };
+  let moved = 0;
+  for (const hw of HIGHWAYS) {
+    if (hw.a === 'maple' && hw.bId === 'maple') continue; let pts = hw.pts, changed = false;
+    for (const d of DIST) {
+      for (let guard = 0; guard < 4; guard++) {
+        let i0 = -1, i1 = -1; for (let i = 1; i < pts.length - 1; i++) { if (inside(pts[i].x, pts[i].z, d)) { if (i0 < 0) i0 = i; i1 = i; } else if (i0 >= 0) break; }
+        if (i0 < 0) break; const E = pts[i0 - 1], X = pts[i1 + 1], A = perim(d, E.x, E.z), B = perim(d, X.x, X.z), L = 8 * R(d); let diff = ((B.t - A.t) % L + L) % L, dirn = 1; if (diff > L / 2) { dirn = -1; diff = L - diff; }
+        const mid = []; mid.push([A.x, A.z]); const corners = []; for (let c = 0; c < 4; c++) { const ct = c * 2 * R(d); let off = ((ct - A.t) * dirn % L + L) % L; if (off > 1 && off < diff - 1) corners.push([off, at(d, ct)]); } const smp = []; for (let s = 45; s < diff; s += 45) smp.push([s, at(d, A.t + dirn * s)]); const all = corners.concat(smp).sort((a, b) => a[0] - b[0]); for (const q of all) mid.push(q[1]); mid.push([B.x, B.z]);
+        const chain = [[E.x, E.z]].concat(mid, [[X.x, X.z]]), dense = []; for (let i = 0; i < chain.length - 1; i++) { const a = chain[i], b = chain[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 45)); for (let k = 1; k <= n; k++) dense.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); }
+        const np = dense.slice(0, -1).map(q => ({ x: q[0], z: q[1], h: Math.max(1.3, heightNoHW(q[0], q[1])) })); pts = pts.slice(0, i0).concat(np, pts.slice(i1 + 1)); changed = true;
+      }
+    }
+    if (changed) { moved++; for (let pass = 0; pass < 4; pass++) for (let i = 1; i < pts.length - 1; i++) { if (pts[i].h > GROUND + .01) pts[i].h = Math.max(1.3, (pts[i - 1].h + pts[i].h * 2 + pts[i + 1].h) / 4); } hw.pts = pts; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } hw.b = [x0 - 36, z0 - 36, x1 + 36, z1 + 36]; }
+  }
+  console.log('highways rerouted', moved);
+})();
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
    ===================================================================== */
@@ -5084,7 +5250,7 @@ function loadStep(dt) {
 function initScene2() { makeTextures(); makeMaterials(); initParticles(); initTracers(); initWorldMap(); P.mesh = makePerson({ shirt: 0xe8e2d4, pants: 0x2b3445, skin: 0xc68642, hair: 0x1b1410 }); scene.add(P.mesh); P.mesh.userData.P.hold.add(makeWeaponMesh('pistol')); P.wmesh = P.mesh.userData.P.hold.children[0]; initSkis(); initLifts(); initResortPois(); water.material.map = TEX.water; water.material.needsUpdate = true; applySettings(); }
 function updateGame(dt) {
   G.t += dt; G.time += dt * SET.daySpeed; if (G.time > 100000) G.time -= 1440 * 60;
-  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateExtra8(dt); updateExtra9(dt); updateExtraA(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
+  updateTaxi(dt); updateClubs(dt); updateDoors(dt); updateLifts(dt); updateSkis(); updatePlayer(dt); updateJail(dt); updateShop(dt); updateExtra(dt); updateExtra2(dt); updateExtra3(dt); updateExtra4(dt); updateExtra5(dt); updateExtra6(dt); updateMerge6(dt); updateCull6(dt); updateDeer6(dt); updateAkshay6(dt); updateExtra7(dt); updateNL7(dt); updateExtra8(dt); updateExtra9(dt); updateExtraA(dt); updateExtraC(dt); updateExtraD(); updateExtraE(dt); updateProjectiles(dt); updateEntities(dt); updateMission(dt);
   // wanted decay
   if (G.wanted > 0) { if (G.copSees) G.lastSeen = G.t; else if (G.t - G.lastSeen > 18) { G.wanted--; G.lastSeen = G.t; toast(G.wanted ? 'Wanted level lowered' : 'Wanted level cleared', 'good'); } }
   updateCamera(dt); updateChunks(P.x, P.z, G.ov ? 3 : 4.5); updateParticles(dt); updateTracers(dt); updateEnvironment(dt); updateBeam(G.t);
