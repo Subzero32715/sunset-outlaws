@@ -282,6 +282,7 @@ const GROUND = 3;          // flat ground height of towns
 const SEA_R = 3300;        // soft world edge
 const DIST = [
   { id: 'valencia', name: 'Port Valencia', x: -240,  z: 304,   half: 480, sp: 96, rw: 16, kind: 'city',   biome: 0 },
+  { id: 'old',      name: 'Old Downtown',  x: 700,   z: 300,   half: 192, sp: 96, rw: 16, kind: 'city',   biome: 0, rim: 13 },
   { id: 'dust',     name: 'Dustwater',     x: 520,   z: 1368,  half: 170, sp: 85, rw: 14, kind: 'town',   biome: 4 },
   { id: 'pine',     name: 'Pinecrest',     x: -392,  z: -792,  half: 170, sp: 85, rw: 14, kind: 'town',   biome: 1 },
   { id: 'brack',    name: 'Brackwater',    x: 80,    z: 1536,  half: 170, sp: 85, rw: 12, kind: 'town',   biome: 2 },
@@ -347,10 +348,14 @@ function districtT(x, z, d) {
   return q <= 0 ? 1 : (q >= 260 ? 0 : 1 - smooth(q / 260));
 }
 function heightNoHW(x, z) {
-  let flat = 0;
-  for (let i = 0; i < DIST.length; i++) { const t = districtT(x, z, DIST[i]); if (t >= 1) return GROUND; if (t > flat) flat = t; }
+  let flat = 0, other = 0, rim = 0;
+  for (let i = 0; i < DIST.length; i++) {
+    const D = DIST[i], t = districtT(x, z, D); if (t >= 1) return GROUND; if (t > flat) flat = t;
+    if (D.rim) { const q = Math.max(Math.abs(x - D.x) - D.half, Math.abs(z - D.z) - D.half) - 36; if (q > 0 && q < 220) { const s = Math.sin(Math.PI * q / 220); rim = Math.max(rim, D.rim * s * s); } } else if (t > other) other = t;
+  }
   let h = baseH(x, z);
   if (flat > 0) h = lerp(h, GROUND, flat);
+  if (rim > 0) h += rim * (1 - other);   /* old downtown sits in a bowl: hills ring it */
   return h;
 }
 /* highways ------------------------------------------------------------- */
@@ -367,7 +372,7 @@ function snapExit(d, tx, tz) {
   return { x: px, z: pz };
 }
 function buildHighways() {
-  const pairs = [['valencia', 'dust'], ['valencia', 'pine'], ['valencia', 'brack'], ['valencia', 'ridge'], ['valencia', 'maple'], ['dust', 'ridge'], ['pine', 'maple'], ['brack', 'pine'], ['dust', 'brack'], ['ridge', 'maple'], ['dust', 'maple'], ['pine', 'ridge']];
+  const pairs = [['valencia', 'dust'], ['valencia', 'pine'], ['valencia', 'brack'], ['valencia', 'ridge'], ['valencia', 'maple'], ['valencia', 'old'], ['dust', 'ridge'], ['pine', 'maple'], ['brack', 'pine'], ['dust', 'brack'], ['ridge', 'maple'], ['dust', 'maple'], ['pine', 'ridge']];
   for (const [ia, ib] of pairs) {
     const A = DISTBY[ia], B = DISTBY[ib];
     const a = snapExit(A, B.x, B.z), b = snapExit(B, A.x, A.z);
@@ -688,6 +693,7 @@ function blockTypeFor(d, i, j) {
     if (i >= 7) return r < .75 ? 'industrial' : 'houses';
     return r < .1 ? 'plaza' : r < .18 ? 'shops' : r < .3 ? 'apartments' : r < .38 ? 'playground' : 'houses';
   }
+  if (d.id === 'old') { if (k === '1,1') return 'courthouse'; if (k === '2,2' || k === '1,2') return 'market'; if (k === '2,1') return 'plaza'; return 'oldtown'; }
   if (d.id === 'dust' && k === '2,3') return 'club';
   if (d.kind === 'suburb') { const S = { '4,7': 'school9', '4,2': 'shops', '4,3': 'restaurant', '3,3': 'mart', '5,3': 'shops', '4,4': 'gas', '5,4': 'bank', '3,4': 'shops', '4,5': 'mart', '3,2': 'gun', '5,5': 'fire', '2,5': 'park', '3,6': 'park', '6,2': 'playground', '6,4': 'apartments', '2,6': 'apartments', '5,2': 'restaurant', '2,3': 'park', '1,1': 'construction', '6,6': 'playground', '5,6': 'apartments' }; if (S[k]) return S[k]; if (i === 0 || i === d.n - 1) return hash2(i, j, 5) < .5 ? 'park' : 'houses'; return 'houses'; }
   const S = { '1,3': 'gas', '2,2': 'mart', '2,1': 'park', '3,3': d.id === 'dust' ? 'construction' : 'houses', '1,2': 'bank', '0,1': 'playground', '3,1': 'restaurant' }; return S[k] || 'houses';
@@ -820,20 +826,53 @@ function hollow(ch, o) {
 function acUnit(ch, x, y, z) { ch.b('metal').box(x, y, z, x + 1.9, y + 1.2, z + 1.4, vc(0x9aa0a8), 3, 3); ch.b('metal').box(x + .3, y + 1.2, z + .3, x + 1.5, y + 1.35, z + 1.1, vc(0x59606a), 3, 3); }
 
 const PAL = { bed: vc(0x6b4a2f), blanket: vc(0x3d63a8), pillow: vc(0xf2efe6), couch: vc(0x5b4a73), table: vc(0x7a5a38), counter: vc(0xbcb7a8), fridge: vc(0xdfe3e6), dark: vc(0x2a2a30), tv: vc(0x15181d), tvglow: [.25, .5, .9], shelfCol: vc(0xcfc9bc), rug: vc(0x8a3b3b), wood: vc(0x8a6038), green: vc(0x3d7a44) };
+const HSTY = [
+  { n: 'modern', sofa: 0x6b6f76, sofa2: 0x4a4f57, wood: 0xb99468, dark: 0x25272b, rug: 0xe9e4d8, accent: 0x2f8f8f, bed: 0xdcd8d0, blk: 0x3a6f9a, cnt: 0xe6e4de },
+  { n: 'victorian', sofa: 0x6a2a35, sofa2: 0x2f4a3a, wood: 0x4a3020, dark: 0x2a1c14, rug: 0x7a5a2a, accent: 0xc9a14a, bed: 0x5a2a2f, blk: 0x6a2a35, cnt: 0x8a8272 },
+  { n: 'rustic', sofa: 0x7a4a2a, sofa2: 0x5a3a24, wood: 0x8a6038, dark: 0x3a2a1c, rug: 0x8a5a3a, accent: 0x6a8a3a, bed: 0x7a5a3a, blk: 0x8a4a2a, cnt: 0x9a7a52 },
+  { n: 'minimal', sofa: 0xe8e6e0, sofa2: 0xcfcdc6, wood: 0xcdb48a, dark: 0x1c1c1f, rug: 0xcfcfcf, accent: 0x111111, bed: 0xf4f2ee, blk: 0xe0dcd2, cnt: 0xf0eee8 },
+  { n: 'boho', sofa: 0xb5603a, sofa2: 0xd0a038, wood: 0x9a6a3a, dark: 0x3a2a24, rug: 0x7a3a5a, accent: 0x3a8a6a, bed: 0xe8d8b8, blk: 0xc05a3a, cnt: 0xcaa57a },
+  { n: 'industrial', sofa: 0x3a3d42, sofa2: 0x7a3f2a, wood: 0x6a4a30, dark: 0x16171a, rug: 0x4a4a52, accent: 0xd0842a, bed: 0x4a4d54, blk: 0x2f3338, cnt: 0x777b82 },
+  { n: 'coastal', sofa: 0xdcd6c8, sofa2: 0x4a7aa8, wood: 0xd8c4a0, dark: 0x30363c, rug: 0x9ac0d4, accent: 0x2f6ea8, bed: 0xeef4f6, blk: 0x6aa0c0, cnt: 0xf2efe6 },
+  { n: 'retro', sofa: 0xe0a02a, sofa2: 0x3a8a7a, wood: 0x7a4a24, dark: 0x2a2220, rug: 0xb04a2a, accent: 0xd2442a, bed: 0xf0d27a, blk: 0x3a8a7a, cnt: 0xe8d8a8 }
+];
 function furnishHouse(ch, fr, y, rnd) {
-  const W = fr.W, D = fr.D, t = .4;
-  fbox(ch, fr, t + .2, D - t - 2.5, t + 2.4, D - t - .3, y, .5, PAL.bed, 'plain', true, .08);
-  fbox(ch, fr, t + .2, D - t - 2.5, t + 2.4, D - t - .3, y, .22, PAL.blanket, 'plain', false, .58);
-  fbox(ch, fr, t + .3, D - t - 2.4, t + 2.3, D - t - 1.7, y, .16, PAL.pillow, 'plain', false, .8);
-  fbox(ch, fr, W - t - 2.6, D - t - 1.4, W - t - .2, D - t - .2, y, 2.1, PAL.wood, 'plain', true, .08);
-  fbox(ch, fr, W - t - 1.4, t + 1.8, W - t - .2, t + 4.6, y, .8, PAL.couch, 'plain', true, .08);
-  fbox(ch, fr, W - t - 1.4, t + 1.8, W - t - .75, t + 4.6, y, .9, PAL.couch, 'plain', false, .88);
-  fbox(ch, fr, W - t - 3.6, t + 2.3, W - t - 2.3, t + 4.0, y, .4, PAL.table, 'plain', true, .08);
-  fbox(ch, fr, W - t - 3.6, t + 2.3, W - t - 2.3, t + 4.0, y, .02, PAL.rug, 'plain', false, .02);
-  fbox(ch, fr, t + .2, t + 1.2, t + 1.0, t + 4.6, y, .95, PAL.counter, 'plain', true, .08);
-  fbox(ch, fr, t + .2, t + 4.9, t + 1.0, t + 5.8, y, 1.9, PAL.fridge, 'plain', true, .08);
-  fbox(ch, fr, t + 2.4, D / 2 - .5, t + 4.4, D / 2 + 1.1, y, .75, PAL.table, 'plain', true, .08);
-  if (D > 9) fbox(ch, fr, W - t - .2, D / 2 - 1.5, W - t - .05, D / 2 + 1.5, y, .8, PAL.tv, 'plain', false, .8), fbox(ch, fr, W - t - .24, D / 2 - 1.4, W - t - .2, D / 2 + 1.4, y, .7, PAL.tvglow, 'glow', false, .85);
+  const W = fr.W, D = fr.D, t = .4, S = HSTY[(rnd() * HSTY.length) | 0], c = vc, R = rnd;
+  const sofa = c(S.sofa), sofa2 = c(S.sofa2), wood = c(S.wood), dark = c(S.dark), rug = c(S.rug), acc = c(S.accent), bedc = c(S.bed), blk = c(S.blk), cnt = c(S.cnt);
+  const F = (x0, z0, x1, z1, h, col, solid, yo, m) => fbox(ch, fr, x0, z0, x1, z1, y, h, col, m || 'plain', !!solid, yo === undefined ? .08 : yo);
+  /* --- bed: size, frame and headboard vary --- */
+  const bw = 1.7 + R() * .9, bl = 2.1 + R() * .4, bx0 = R() < .5 ? t + .2 : t + 2.9 + R() * 1.2; const bed2 = R() < .5;
+  const bz1 = D - t - .3, bz0 = bz1 - bl, bx1 = bx0 + bw;
+  F(bx0, bz0, bx1, bz1, .5, S.n === 'industrial' ? dark : wood, true, .08); F(bx0, bz0, bx1, bz1, .22, blk, false, .58); F(bx0 + .1, bz1 - .75, bx1 - .1, bz1 - .1, .16, c(0xf2efe6), false, .8);
+  if (bed2) F(bx0 + bw * .55, bz1 - .75, bx1 - .1, bz1 - .1, .16, c(0xeadfd0), false, .8);
+  F(bx0 - .05, bz1 - .1, bx1 + .05, bz1, S.n === 'victorian' ? 1.7 : 1.15, wood, false, .08);
+  F(bx0 + .1, bz0 - .01, bx1 - .1, bz0 + .45, .08, acc, false, .8);                       /* throw at the foot */
+  for (const sd of [-1, 1]) { if (sd > 0 && R() < .3) continue; const nx = sd < 0 ? bx0 - .75 : bx1 + .15; if (nx < t + .05 || nx + .6 > W - t - 3) continue; F(nx, bz1 - .65, nx + .6, bz1 - .05, .55, wood, true, .08); F(nx + .22, bz1 - .45, nx + .38, bz1 - .25, .5, c(0xffe2a0), false, .63, 'glow'); }
+  F(bx0 - 1.6 < t ? t + .1 : bx0 - 1.6, bz0 - .6, bx0 + (bw + 3.2 > 6 ? bw : bw + 3.2) * .9, bz0 - .02, .015, rug, false, .02);
+  /* wardrobe / dresser at the far right */
+  if (R() < .75) F(W - t - 2.6, D - t - 1.4, W - t - .2, D - t - .2, 2.1, wood, true, .08); else { F(W - t - 2.2, D - t - 1.1, W - t - .2, D - t - .2, 1.0, wood, true, .08); F(W - t - 1.7, D - t - .9, W - t - .7, D - t - .8, .8, c(0xcfe8f0), false, 1.4); }
+  /* living: sofa layout varies */
+  const lay = (R() * 3) | 0;
+  if (lay === 0) { F(W - t - 1.4, t + 1.8, W - t - .2, t + 4.6, .8, sofa, true, .08); F(W - t - 1.4, t + 1.8, W - t - .75, t + 4.6, .9, sofa, false, .88); }
+  else if (lay === 1) { F(W - t - 1.3, t + 1.8, W - t - .2, t + 3.7, .8, sofa, true, .08); F(W - t - 1.3, t + 1.8, W - t - .75, t + 3.7, .9, sofa, false, .88); F(W - t - 3.9, t + 3.6, W - t - 2.5, t + 4.7, .75, sofa2, true, .08); F(W - t - 3.9, t + 4.45, W - t - 2.5, t + 4.7, .85, sofa2, false, .8); }
+  else { F(W - t - 1.4, t + 1.8, W - t - .2, t + 4.6, .8, sofa, true, .08); F(W - t - 1.4, t + 1.8, W - t - .75, t + 4.6, .9, sofa, false, .88); F(W - t - 3.8, t + 1.4, W - t - 2.6, t + 2.6, .8, sofa2, true, .08); F(W - t - 3.8, t + 1.4, W - t - 3.4, t + 2.6, .9, sofa2, false, .88); }
+  const ct = R() < .5; if (ct) F(W - t - 3.6, t + 2.7, W - t - 2.3, t + 4.0, .4, wood, true, .08); else { F(W - t - 3.5, t + 2.7, W - t - 2.5, t + 3.9, .4, dark, true, .08); }
+  F(W - t - 4.3, t + 2.1, W - t - 1.6, t + 4.7, .025, rug, false, .02); if (R() < .5) F(W - t - 4.1, t + 2.3, W - t - 1.8, t + 4.5, .028, acc, false, .035);
+  F(W - t - 3.3, t + 3.1, W - t - 2.8, t + 3.55, .18, c(R() < .5 ? 0x7a3a2a : 0x2f5a3a), false, .48);
+  /* kitchen: counter colour, island, fridge */
+  F(t + .2, t + 1.2, t + 1.0, t + 4.6, .95, cnt, true, .08); F(t + .2, t + 1.2, t + 1.0, t + 4.6, .06, dark, false, 1.03); F(t + .2, t + 4.9, t + 1.0, t + 5.8, 1.9, S.n === 'retro' ? c(0x8ad0c4) : c(0xdfe3e6), true, .08);
+  if (R() < .45) { F(t + 1.4, t + 1.6, t + 2.3, t + 4.2, .95, cnt, true, .08); F(t + 1.4, t + 1.6, t + 2.3, t + 4.2, .06, dark, false, 1.03); }
+  /* dining: table shape and chairs vary */
+  const rnd2 = R() < .5, tz = D / 2 + (R() - .5) * 1.5; F(t + 2.6, tz - (rnd2 ? .9 : .8), t + (rnd2 ? 4.4 : 4.2), tz + (rnd2 ? .9 : 1.0), .75, wood, true, .08);
+  for (const [cx0, cz0] of [[t + 2.2, tz - .4], [t + 4.35, tz - .4], [t + 3.0, tz - 1.35], [t + 3.0, tz + 1.05]]) if (R() < .85) F(cx0, cz0, cx0 + .45, cz0 + .45, .5, S.n === 'industrial' ? acc : wood, true, .08);
+  F(t + 3.2, tz - .12, t + 3.6, tz + .12, .16, c(R() < .5 ? 0xd8e8c0 : 0xf2d9a0), false, .83);
+  /* storytelling: bookshelf, plants, art, fireplace, tv, lamps */
+  if (R() < .65) { const sx = bx1 + .9 + R() * 1.5; if (sx + 2.6 < W - t - 3) { F(sx, D - t - .6, sx + 2.6, D - t - .05, 2.0, wood, true, .08); for (let b = 0; b < 4; b++) F(sx + .1, D - t - .5, sx + 2.5, D - t - .08, .3, c([0x9a2a2a, 0x2a4a8a, 0x3a7a3a, 0xc9a14a, 0x6a3a8a][(R() * 5) | 0]), false, .35 + b * .45); } }
+  const np = (R() * 3.6) | 0; for (let i = 0; i < np; i++) { const px = [t + .3, W - t - .8, W - t - .8][i % 3], pz = [t + .3, t + .3, D / 2 + 2.4][i % 3]; F(px, pz, px + .5, pz + .5, .35, c(0xa65a3a), true, .08); F(px + .05, pz + .05, px + .45, pz + .45, .75, c(R() < .5 ? 0x3d7a44 : 0x4f8f3a), false, .43); }
+  const na = 1 + ((R() * 3) | 0); for (let i = 0; i < na; i++) { const az = t + 6 + R() * Math.max(.5, D - 12); F(t, az, t + .06, az + 1.1 + R() * .9, .9 + R() * .5, c([0xb5603a, 0x3a6fa8, 0xc9a14a, 0x4a8a5a, 0x9a3a5a, 0xd8d0b8][(R() * 6) | 0]), false, 1.5 + R() * .3); }
+  if (S.n === 'rustic' || S.n === 'victorian' || R() < .22) { F(W - t - .9, D / 2 - 1.3, W - t - .05, D / 2 + 1.3, 1.3, c(0x6a6258), true, .08); F(W - t - .5, D / 2 - .7, W - t - .02, D / 2 + .7, .55, c(0x15100c), false, .2); F(W - t - .45, D / 2 - .5, W - t - .03, D / 2 + .5, .3, c(0xff8a2a), false, .22, 'glow'); F(W - t - 1.1, D / 2 - 1.5, W - t - .02, D / 2 + 1.5, .12, wood, false, 1.38); }
+  else if (D > 9) { F(W - t - .2, D / 2 - 1.5, W - t - .05, D / 2 + 1.5, .8, PAL.tv, false, .8); F(W - t - .24, D / 2 - 1.4, W - t - .2, D / 2 + 1.4, .7, PAL.tvglow, false, .85, 'glow'); }
+  if (R() < .5) { const lx = W - t - 4.6; F(lx, t + .5, lx + .35, t + .85, 1.5, dark, false, .08); F(lx - .1, t + .4, lx + .45, t + .95, .35, c(0xffe2a0), false, 1.55, 'glow'); }
 }
 function furnishMart(ch, fr, y, gun) {
   const W = fr.W, D = fr.D;
@@ -1006,6 +1045,44 @@ function buildBlock(ch, d, bk, rn) {
     }
     for (let i = 0; i < 6; i++) ch.pending.push({ k: 'parked', x: bx - 32 + (i % 3) * 12 + rn() * 3, z: bz + 8 + ((i / 3) | 0) * 14 + rn() * 3, h: rn() < .5 ? 0 : PI });
     for (let i = 0; i < 4; i++) addTreeSpot(ch, bx + (rn() - .5) * 70, bz + h2 - 3, 'oak');
+  } else if (type === 'courthouse') {
+    const y = GROUND, stone = vc(0xcfc6b0), dk = vc(0x8a7f6a), brk = vc(0x9a4a36), cop = vc(0x4f8f7a);
+    ch.b('plain').box(bx - 38, y, bz - 38, bx + 38, y + .12, bz + 38, vc(0x6f9a4a), 4, 4);
+    for (let i = 0; i < 4; i++) ch.b('plain').box(bx - 12 - i * 1.2, y + i * .3, bz - 22 - (3 - i) * 1.4, bx + 12 + i * 1.2, y + (i + 1) * .3, bz - 17, stone, 3, 3);
+    ch.b('stone').box(bx - 26, y + 1.2, bz - 17, bx + 26, y + 17, bz + 12, stone, 12, 12, { noTop: true }); ch.b('roof').box(bx - 27, y + 17, bz - 18, bx + 27, y + 18.2, bz + 13, [1, 1, 1], 8, 8);
+    ch.b('stone').box(bx - 28, y + 1.2, bz - 18, bx - 25.5, y + 18.4, bz + 13, dk, 6, 6); ch.b('stone').box(bx + 25.5, y + 1.2, bz - 18, bx + 28, y + 18.4, bz + 13, dk, 6, 6);
+    for (let i = -4; i <= 4; i++) { const px = bx + i * 2.8; ch.b('plain').box(px - .55, y + 1.2, bz - 21, px + .55, y + 15.5, bz - 19.8, vc(0xe9e3d2), 2, 2); }
+    ch.b('plain').box(bx - 14, y + 15.5, bz - 21.5, bx + 14, y + 17.2, bz - 19, stone, 4, 4);
+    for (let r = 0; r < 2; r++) for (let i = -5; i <= 5; i++) { if (Math.abs(i) < 2 && r === 0) continue; ch.b('glass').box(bx + i * 4.4 - 1, y + 3 + r * 6.5, bz - 17.05, bx + i * 4.4 + 1, y + 7 + r * 6.5, bz - 16.9, [1, 1, 1], 4, 4); }
+    ch.b('wood').box(bx - 2.2, y + 1.2, bz - 17.06, bx + 2.2, y + 6.6, bz - 16.9, [1, 1, 1], 3, 3);
+    const tw = 6.4, th = 40; ch.b('brick').box(bx - tw, y + 17, bz - 8 - tw, bx + tw, y + 17 + th, bz - 8 + tw, brk, 10, 10, { noTop: true });
+    for (const [fx, fz, fw] of [[0, -tw - .1, 'z'], [0, tw + .1, 'z'], [-tw - .1, 0, 'x'], [tw + .1, 0, 'x']]) { const cx0 = bx + fx, cz0 = bz - 8 + fz; if (fw === 'z') { ch.b('plain').box(cx0 - 3, y + 17 + th - 9, cz0 - .1, cx0 + 3, y + 17 + th - 3, cz0 + .1, vc(0xf4f0e2), 2, 2); ch.b('plain').box(cx0 - .15, y + 17 + th - 6, cz0 - .2, cx0 + .15, y + 17 + th - 3.6, cz0 + .2, vc(0x20201c), 2, 2); ch.b('plain').box(cx0 - 1.8, y + 17 + th - 6.15, cz0 - .22, cx0, y + 17 + th - 5.85, cz0 + .22, vc(0x20201c), 2, 2); } else { ch.b('plain').box(cx0 - .1, y + 17 + th - 9, cz0 - 3, cx0 + .1, y + 17 + th - 3, cz0 + 3, vc(0xf4f0e2), 2, 2); ch.b('plain').box(cx0 - .2, y + 17 + th - 6, cz0 - .15, cx0 + .2, y + 17 + th - 3.6, cz0 + .15, vc(0x20201c), 2, 2); } }
+    ch.b('plain').box(bx - tw - .6, y + 17 + th, bz - 8 - tw - .6, bx + tw + .6, y + 18.2 + th, bz - 8 + tw + .6, stone, 4, 4);
+    for (let k = 0; k < 7; k++) { const sh = tw * (1 - k / 7.2); ch.b('plain').box(bx - sh, y + 18.2 + th + k * 1.6, bz - 8 - sh, bx + sh, y + 18.2 + th + (k + 1) * 1.6, bz - 8 + sh, cop, 4, 4); }
+    ch.b('metal').box(bx - .15, y + 18.2 + th + 11, bz - 8.15, bx + .15, y + 18.2 + th + 15, bz - 7.85, vc(0xd9b53a), 2, 2);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { ch.b('brick').box(bx + sx * 26 - 3, y + 17, bz + sz * 8 - 2.5 - 3, bx + sx * 26 + 3, y + 23, bz + sz * 8 + 2.5 - 3, brk, 8, 8); }
+    wallCollide(ch, bx - 28, bz - 18, bx + 28, bz + 13, y + 18); wallCollide(ch, bx - tw, bz - 8 - tw, bx + tw, bz - 8 + tw, y + 40);
+    for (let i = 0; i < 12; i++) addTreeSpot(ch, bx + (rn() - .5) * 74, bz + 18 + rn() * 17, 'oak');
+    ch.b('plain').box(bx - 1.3, y, bz - 31, bx + 1.3, y + 1.1, bz - 28.4, vc(0xb8b2a4), 2, 2); ch.b('plain').box(bx - .9, y + 1.1, bz - 30.6, bx + .9, y + 1.2, bz - 28.8, vc(0x3a8cc4), 2, 2); ch.b('plain').box(bx - .12, y + 1.2, bz - 29.9, bx + .12, y + 3.4, bz - 29.5, vc(0xcfe8f0), 2, 2);
+    for (let i = 0; i < 2; i++) ch.pending.push({ k: 'kids', x: bx - 12 + i * 24, z: bz + 24 });
+    ch.signs.push({ text: 'COUNTY COURTHOUSE', bg: '#2a2418', fg: '#e8d9a8', x: bx, y: y + 13.6, z: bz - 21.9, w: 14, h: 1.6, ry: 0 });
+  } else if (type === 'market') {
+    const y = GROUND, mc = [0xc0392b, 0x2c6fbb, 0x1e8449, 0xe2c044, 0xd35400, 0x8e44ad, 0xf2f2ee, 0x16a0a0];
+    ch.b('plain').box(bx - 40, y, bz - 40, bx + 40, y + .1, bz + 40, vc(0x9a8e7c), 6, 6);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+      if (r === 1 && c === 2 || r === 2 && c === 2) continue;
+      const tx = bx - 34 + c * 15.2 + (rn() - .5) * 1.2, tz = bz - 33 + r * 20 + (rn() - .5) * 1.5, col = vc(pick(mc)), w = 6 + rn() * 2, dd = 5 + rn() * 1.5;
+      for (const [px, pz] of [[-w / 2, -dd / 2], [w / 2, -dd / 2], [-w / 2, dd / 2], [w / 2, dd / 2]]) ch.b('metal').box(tx + px - .08, y, tz + pz - .08, tx + px + .08, y + 2.7, tz + pz + .08, vc(0xe6e6e6), 1, 1);
+      ch.b('plain').box(tx - w / 2 - .2, y + 2.7, tz - dd / 2 - .2, tx + w / 2 + .2, y + 2.85, tz + dd / 2 + .2, col, 2, 2);
+      ch.b('plain').box(tx - w / 2 - .1, y + 2.1, tz - dd / 2 - .3, tx + w / 2 + .1, y + 2.7, tz - dd / 2 - .22, col, 2, 2);
+      ch.b('wood').box(tx - w / 2 + .6, y, tz - 1.2, tx + w / 2 - .6, y + .95, tz + 1.2, [1, 1, 1], 3, 3);
+      const goods = [0xd33a2a, 0xf2a22c, 0x4aa03a, 0x8a3fa0, 0xf2d23a, 0xe86a3a]; let gx = tx - w / 2 + .9; while (gx < tx + w / 2 - 1) { ch.b('plain').box(gx, y + .95, tz - .9, gx + .75, y + 1.25, tz - .1, vc(pick(goods)), 1, 1); ch.b('plain').box(gx + .1, y + .95, tz + .2, gx + .9, y + 1.2, tz + .95, vc(pick(goods)), 1, 1); gx += 1.1; }
+      wallCollide(ch, tx - w / 2 + .6, tz - 1.2, tx + w / 2 - .6, tz + 1.2, y + .95);
+    }
+    for (let i = 0; i < 6; i++) { const lx = bx - 34 + i * 13.6; ch.b('plain').box(lx - .05, y + 3.2, bz - 1, lx + .05, y + 3.3, bz + 1, vc(0xffe9a8), 1, 1); }
+    for (let i = 0; i < 5; i++) addTreeSpot(ch, bx - 32 + i * 16, bz + (i % 2 ? 36 : -36), 'oak');
+    for (let i = 0; i < 5; i++) ch.pending.push({ k: 'kids', x: bx - 30 + i * 15, z: bz - 20 + (i % 2) * 24 });
+    ch.signs.push({ text: 'FARMERS MARKET', bg: '#2a5a2a', fg: '#fff', x: bx, y: y + 5.2, z: bz - 38.4, w: 12, h: 1.6, ry: 0 });
   } else if (type === 'plaza') {
     ch.b('plain').box(bx - 8, GROUND, bz - 8, bx + 8, GROUND + .55, bz + 8, vc(0xb8b2a4), 4, 4); ch.b('plain').box(bx - 6.8, GROUND + .55, bz - 6.8, bx + 6.8, GROUND + .62, bz + 6.8, vc(0x3a8cc4), 4, 4); ch.b('plain').box(bx - 1, GROUND, bz - 1, bx + 1, GROUND + 3.2, bz + 1, vc(0xcfc9bc), 2, 2); ch.b('plain').box(bx - 2.6, GROUND + 3.2, bz - 2.6, bx + 2.6, GROUND + 3.45, bz + 2.6, vc(0x3a8cc4), 2, 2); wallCollide(ch, bx - 8, bz - 8, bx + 8, bz + 8, GROUND + .8);
     const flowers = [0xe84a7a, 0xf2c94c, 0xb06ae8, 0xff8a3d];
@@ -3893,7 +3970,7 @@ function initRamps() {
   const mat = new THREE.MeshLambertMaterial({ color: 0x4a4c52 }), Lg = 170;
   const dd = ELEV.d, snap = v => dd.x0 + Math.round((v - dd.x0) / dd.sp) * dd.sp, rw = Math.min(8, dd.rw - 3), hw = rw / 2;
   for (const [rx, sg] of [[snap(dd.x - 300), 1], [snap(dd.x + 260), -1]]) {
-    const z0 = sg > 0 ? ELEV.z + 7.5 : ELEV.z - 7.5 - Lg, z1 = z0 + Lg;
+    const z0 = sg > 0 ? ELEV.z + 5.6 : ELEV.z - 5.6 - Lg, z1 = z0 + Lg; /* overlaps the deck so the top of the ramp joins it */
     // sg>0: south ramp goes down as z increases (ya at z0 = top); sg<0: north ramp goes down as z decreases (ya at z0 = ground)
     FLOORS.push({ ch: dummy, x0: rx - hw, x1: rx + hw, z0, z1, ya: sg > 0 ? top : gy, yb: sg > 0 ? gy : top, ramp: true });
     const L = Math.hypot(Lg, top - gy), th = Math.atan2(top - gy, Lg);
@@ -5572,6 +5649,8 @@ updateEnvironment = function (dt) {
   if (!fill50) { fill50 = new THREE.DirectionalLight(0x9db8ff, 0); scene.add(fill50); scene.add(fill50.target); }
   const tm = (G.time % 1440) / 1440, e = Math.sin((tm - .25) * TAU), day = smooth(e * 3.5 + .35); fill50.intensity = .22 + day * .22; fill50.position.set(P.x - sun.position.x + P.x, 60, P.z - sun.position.z + P.z); fill50.target.position.set(P.x, 0, P.z); fill50.color.setRGB(.55 + (1 - day) * .1, .7, 1);
   const far = scene.fog.far; scene.fog.near = far * .22;
+  if (sun && sun.position.y < 95) sun.position.y = 95; /* keep sun-shadow elevation >=~30deg: no giant dusk shadow swaths across roads */
+  if (headL) { headL.angle = .42; headL.penumbra = .95; headL.decay = 1.7; headL.distance = 46; if (headL.intensity > 0 && P.veh) { headL.intensity *= .5; headL.target.position.y = P.veh.y - 2.4; } }
 };
 /* automatic performance governor */
 const PG50 = { ema: 1 / 60, last: performance.now(), bad: 0, cool: 8, up: 0 };
@@ -5580,6 +5659,20 @@ updateExtraH = function (dt) {
   _uh50c(dt); const now = performance.now(), d = Math.min(.25, (now - PG50.last) / 1000); PG50.last = now; PG50.ema += (d - PG50.ema) * .04; PG50.cool -= d; if (G.mode !== 'play' || SET.autoPerf === false) { PG50.bad = 0; return; }
   if (PG50.ema > 1 / 28) PG50.bad += d; else PG50.bad = Math.max(0, PG50.bad - d * 2);
   if (PG50.bad > 3 && PG50.cool <= 0) { PG50.bad = 0; PG50.cool = 7; PG50.ema = 1 / 45; const rd = SET.rd || Q().rad; if (rd > 2) { SET.rd = rd - 1; applySettings(); toast('Auto performance: render distance lowered to ' + SET.rd * 300 + ' m', 'info'); } else if (SET.quality !== 'low') { SET.quality = SET.quality === 'ultra' ? 'high' : SET.quality === 'high' ? 'medium' : 'low'; SET.rd = 0; applySettings(); toast('Auto performance: graphics set to ' + SET.quality, 'info'); } }
+};
+/* ===== sky: sunsets + drifting clouds (uniforms driven after updateEnvironment) ===== */
+const _ueI = updateEnvironment; let cloudWx = 0, cloudWxT = 0;
+updateEnvironment = function (dt) {
+  _ueI(dt); if (!skyMat) return;
+  const tm = (G.time % 1440) / 1440, e = Math.sin((tm - .25) * TAU), u = skyMat.uniforms, day = smooth(e * 3.5 + .35);
+  const dusk = clamp(1 - Math.abs(e - .02) * 5, 0, 1) * (e > -.2 ? 1 : 0);
+  cloudWxT -= dt; if (cloudWxT < 0) { cloudWxT = 60 + Math.random() * 90; cloudWx = Math.random() < .25 ? .75 : Math.random() < .5 ? .45 : .22; }
+  u.cover.value += (cloudWx - u.cover.value) * Math.min(1, dt * .02); u.time.value = G.t || 0; u.dusk.value = dusk;
+  const lr = lerp(.14, lerp(1, 1, 1), day), warmR = 1, warmG = lerp(1, .56, dusk), warmB = lerp(1, .34, dusk);
+  u.cLit.value.setRGB(Math.pow(lerp(.1, warmR, day), 2.2), Math.pow(lerp(.12, warmG, day), 2.2), Math.pow(lerp(.2, warmB, day), 2.2));
+  const g = lerp(.06, .62, day) * (1 - dusk * .25);
+  u.cSh.value.setRGB(Math.pow(g * lerp(1, .95, dusk) + dusk * .1, 2.2), Math.pow(g * lerp(1.06, .62, dusk), 2.2), Math.pow(g * lerp(1.2, .8, dusk) + dusk * .06, 2.2));
+  if (dusk > 0) { const f = scene.fog.color; f.r = lerp(f.r, Math.min(1, f.r * 1.15 + .04), dusk * .5); f.g = lerp(f.g, f.g * .9, dusk * .5); f.b = lerp(f.b, f.b * .86, dusk * .5); }
 };
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
@@ -5595,13 +5688,13 @@ function initScene() {
   intLight = new THREE.PointLight(0xffe2b0, 0, 18, 1.6); scene.add(intLight);
   headL = new THREE.SpotLight(0xfff2d0, 0, 60, .5, .6, 1); scene.add(headL); scene.add(headL.target);
   // sky dome
-  skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, night: { value: 0 } }, vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'varying vec3 vD; uniform vec3 top,hor,sunCol,sunDir; uniform float night; float h(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); } void main(){ vec3 d=normalize(vD); float t=clamp(d.y,0.0,1.0); vec3 c=mix(hor,top,pow(t,0.55)); if(d.y<0.0) c=hor*mix(1.0,0.7,clamp(-d.y*3.0,0.0,1.0)); float s=max(dot(d,sunDir),0.0); c+=sunCol*(pow(s,900.0)*6.0+pow(s,12.0)*0.35); vec3 q=floor(d*420.0); float st=step(0.9987,h(q))*night*step(0.02,d.y); c+=vec3(st)*0.9; gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' });
+  skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, night: { value: 0 }, time: { value: 0 }, dusk: { value: 0 }, cover: { value: .45 }, cLit: { value: new THREE.Color(1, 1, 1) }, cSh: { value: new THREE.Color(.5, .55, .65) } }, vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'varying vec3 vD; uniform vec3 top,hor,sunCol,sunDir,cLit,cSh; uniform float night,time,dusk,cover; float h(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); } float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hh(i),hh(i+vec2(1.0,0.0)),f.x),mix(hh(i+vec2(0.0,1.0)),hh(i+vec2(1.0,1.0)),f.x),f.y); } float fbm(vec2 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.0,9.0); a*=0.5; } return s; } void main(){ vec3 d=normalize(vD); float t=clamp(d.y,0.0,1.0); vec3 c=mix(hor,top,pow(t,0.55)); if(d.y<0.0) c=hor*mix(1.0,0.7,clamp(-d.y*3.0,0.0,1.0)); float s=max(dot(d,sunDir),0.0); vec2 sh=normalize(sunDir.xz+vec2(0.0001)); float sa=max(dot(normalize(d.xz+vec2(0.0001)),sh),0.0); float band=exp(-abs(d.y)*4.5); c+=vec3(1.0,0.42,0.16)*pow(sa,3.0)*band*dusk*0.85; c+=vec3(0.9,0.35,0.25)*pow(sa,1.5)*exp(-abs(d.y-0.12)*7.0)*dusk*0.2; c+=vec3(0.3,0.2,0.4)*exp(-abs(d.y-0.38)*5.0)*dusk*0.12*(1.0-sa*0.5); c+=sunCol*(pow(s,900.0)*6.0+pow(s,14.0)*0.4+pow(s,3.0)*0.12*dusk); vec3 q=floor(d*420.0); float st=step(0.9987,h(q))*night*step(0.02,d.y); c+=vec3(st)*0.9*(1.0-clamp(cover*1.2,0.0,0.85)); if(d.y>0.0){ vec2 uv=d.xz/(d.y*0.85+0.11)*0.75+vec2(time*0.010,time*0.004); float n=fbm(uv); float n2=fbm(uv*2.4+vec2(5.0,3.0)); float den=n*0.78+n2*0.32; float cv=smoothstep(0.62-cover*0.3,0.86-cover*0.22,den); cv*=smoothstep(0.0,0.13,d.y); float n3=fbm(uv+sunDir.xz*0.16/(abs(sunDir.y)+0.25)); float lit=clamp((n-n3)*3.2+0.55,0.0,1.0); vec3 cc=mix(cSh,cLit,lit); cc+=sunCol*pow(s,5.0)*dusk*0.6*cv; cc=mix(cc,cc*vec3(1.0,0.82,0.78),dusk*(1.0-lit)); c=mix(c,cc,cv*0.93); } gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' });
   sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   water = new THREE.Mesh(new THREE.PlaneGeometry(5400, 5400), new THREE.MeshStandardMaterial({ color: 0x3c8fb8, transparent: true, opacity: .82, roughness: .12, metalness: .15 })); water.rotation.x = -PI / 2; water.position.y = .1; water.receiveShadow = false; scene.add(water);
   window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applySettings(); });
 }
 const SKY_KEYS = [ // elevation -> top, horizon
-  [-1, [0.01, 0.015, 0.05], [0.03, 0.04, 0.1]], [-.12, [0.02, 0.03, 0.09], [0.1, 0.09, 0.2]], [0, [0.15, 0.17, 0.42], [1.0, 0.45, 0.25]], [.15, [0.2, 0.42, 0.85], [0.95, 0.72, 0.55]], [.5, [0.18, 0.45, 0.95], [0.62, 0.8, 1.0]], [1, [0.15, 0.4, 0.92], [0.65, 0.82, 1.0]]
+  [-1, [0.01, 0.015, 0.05], [0.03, 0.04, 0.1]], [-.12, [0.02, 0.03, 0.09], [0.1, 0.09, 0.2]], [-.04, [0.1, 0.09, 0.28], [0.5, 0.22, 0.22]], [.02, [0.2, 0.19, 0.5], [1.0, 0.38, 0.14]], [.09, [0.22, 0.3, 0.68], [1.0, 0.6, 0.32]], [.2, [0.2, 0.42, 0.85], [0.95, 0.78, 0.6]], [.5, [0.18, 0.45, 0.95], [0.62, 0.8, 1.0]], [1, [0.15, 0.4, 0.92], [0.65, 0.82, 1.0]]
 ];
 function skyAt(e, out) { let i = 0; while (i < SKY_KEYS.length - 2 && e > SKY_KEYS[i + 1][0]) i++; const a = SKY_KEYS[i], b = SKY_KEYS[i + 1], t = clamp((e - a[0]) / (b[0] - a[0]), 0, 1); for (let k = 0; k < 3; k++) { out.top[k] = lerp(a[1][k], b[1][k], t); out.hor[k] = lerp(a[2][k], b[2][k], t); } }
 const _sk = { top: [0, 0, 0], hor: [0, 0, 0] };
