@@ -952,6 +952,12 @@ function buildBlock(ch, d, bk, rn) {
     const ox = door === 'e' ? 1 : door === 'w' ? -1 : 0, oz = door === 'n' ? 1 : door === 's' ? -1 : 0, ax = oz !== 0 ? 1 : 0, az = ox !== 0 ? 1 : 0;
     const fx = cx + ox * (w / 2), fz = cz + oz * (dd / 2), PT = (u, v) => [fx + ax * u + ox * v, fz + az * u + oz * v];
     const yb = (u0, v0, u1, v1, h, col) => { const a = PT(u0, v0), c = PT(u1, v1); ch.b('plain').box(Math.min(a[0], c[0]), y + .02, Math.min(a[1], c[1]), Math.max(a[0], c[0]), y + .02 + h, Math.max(a[1], c[1]), vc(col), 2, 2); };
+    { const sd = rn() < .5 ? -1 : 1, ux = sd * (w / 2 + 2.2);
+      yb(ux - .4, 2.2, ux + .4, 3, .95, 0x2a6a3a); yb(ux - .4, 3.2, ux + .4, 4, .95, 0x2a4f8a); yb(ux - .42, 2.15, ux + .42, 3.05, .08, 0x1c1c1c); yb(ux - .42, 3.15, ux + .42, 4.05, .08, 0x1c1c1c);
+      const kk = rn(); if (kk < .3) { yb(-sd * (w / 2 + 3), 7.2, -sd * (w / 2 + 3) + .1, 7.3, 3.2, 0x333333); yb(-sd * (w / 2 + 3.5), 7.15, -sd * (w / 2 + 2.5), 7.35, .1, 0xeeeeee); }
+      else if (kk < .55) { yb(-sd * (w / 2 + 3), 4, -sd * (w / 2 + 2.2), 4.9, .45, rn() < .5 ? 0xd8c8a0 : 0x4a7aa8); yb(-sd * (w / 2 + 3), 4, -sd * (w / 2 + 2.9), 4.9, .9, 0xd8c8a0); }
+      else if (kk < .75) { yb(-sd * (w / 2 + 2.8), 5, -sd * (w / 2 + 2.7), 5.05, .9, 0x8a6a3a); yb(-sd * (w / 2 + 3.5), 5, -sd * (w / 2 + 1.9), 5.05, .5, [0xc0392b, 0x2c6fbb, 0xe2c044][(rn() * 3) | 0]); }
+    }
     if (city || rn() < .5) {
       yb(-w / 2 + 1, 1.2, -w / 2 + 5, 2.6, .35, 0xd8344a); yb(w / 2 - 5, 1.2, w / 2 - 1, 2.6, .3, 0xe8607a); yb(-w / 2 + .5, .3, -2, 1, .9, 0x2f6a30); yb(-w / 2 - 6, 8, w / 2 + 6, 8.4, .02, 0xb9b3a4);
       const pp = PT(-w / 2 - 2.5, 4), pq = PT(w / 2 + 2.5, 5); addTreeSpot(ch, pp[0], pp[1], 'palm'); addTreeSpot(ch, pq[0], pq[1], 'palm');
