@@ -1090,7 +1090,7 @@ function buildBlock(ch, d, bk, rn) {
     }
     for (let i = 0; i < 6; i++) { const lx = bx - 34 + i * 13.6; ch.b('plain').box(lx - .05, y + 3.2, bz - 1, lx + .05, y + 3.3, bz + 1, vc(0xffe9a8), 1, 1); }
     for (let i = 0; i < 5; i++) addTreeSpot(ch, bx - 32 + i * 16, bz + (i % 2 ? 36 : -36), 'oak');
-    for (let i = 0; i < 5; i++) ch.pending.push({ k: 'kids', x: bx - 30 + i * 15, z: bz - 20 + (i % 2) * 24 });
+    for (let i = 0; i < 12; i++) ch.pending.push({ k: 'kids', x: bx - 32 + (i % 6) * 13, z: bz - 20 + ((i / 6) | 0) * 24 });
     ch.signs.push({ text: 'FARMERS MARKET', bg: '#2a5a2a', fg: '#fff', x: bx, y: y + 5.2, z: bz - 38.4, w: 12, h: 1.6, ry: 0 });
   } else if (type === 'plaza') {
     ch.b('plain').box(bx - 8, GROUND, bz - 8, bx + 8, GROUND + .55, bz + 8, vc(0xb8b2a4), 4, 4); ch.b('plain').box(bx - 6.8, GROUND + .55, bz - 6.8, bx + 6.8, GROUND + .62, bz + 6.8, vc(0x3a8cc4), 4, 4); ch.b('plain').box(bx - 1, GROUND, bz - 1, bx + 1, GROUND + 3.2, bz + 1, vc(0xcfc9bc), 2, 2); ch.b('plain').box(bx - 2.6, GROUND + 3.2, bz - 2.6, bx + 2.6, GROUND + 3.45, bz + 2.6, vc(0x3a8cc4), 2, 2); wallCollide(ch, bx - 8, bz - 8, bx + 8, bz + 8, GROUND + .8);
