@@ -1039,7 +1039,7 @@ function buildBlock(ch, d, bk, rn) {
     while (x < bx + 22 && k < 3) {
       const w = 16 + rn() * 12, xe = Math.min(x + w, bx + 39), dd = 13 + rn() * 7, hh = 5 + rn() * 3.5; if (xe - x < 10) break;
       plainBuilding(ch, rn, x, zf, xe, zf + dd, hh, pick(['stucco', 'concrete', 'brick']), pick(HOUSE_TINTS));
-      const ac = pick([0xc0392b, 0x2c6fbb, 0x1e8449, 0xe2c044, 0xd35400]); ch.b('plain').box(x + .5, GROUND + 3.6, zf + dd, xe - .5, GROUND + 3.9, zf + dd + 1.6, vc(ac), 2, 2);
+      const ac = pick([0xc0392b, 0x2c6fbb, 0x1e8449, 0xe2c044, 0xd35400]); { const sc = [vc(ac), vc(0xf2efe6)]; let sx = x + .5, si = 0; while (sx < xe - .5) { const ex = Math.min(sx + .9, xe - .5); for (let st = 0; st < 3; st++) ch.b('plain').box(sx, GROUND + 3.9 - st * .22, zf + dd + st * .55, ex, GROUND + 4.05 - st * .22, zf + dd + (st + 1) * .55 + .1, sc[si & 1], 1, 1); ch.b('plain').box(sx, GROUND + 3.2, zf + dd + 1.6, ex, GROUND + 3.5, zf + dd + 1.72, sc[si & 1], 1, 1); sx = ex; si++; } }
       ch.signs.push({ text: pick(names), bg: pick(cols), fg: '#fff', x: (x + xe) / 2, y: GROUND + 4.9, z: zf + dd + .05, w: Math.min(8, xe - x - 2), h: 1.5, ry: 0 });
       x = xe + 3 + rn() * 4; k++;
     }
@@ -5673,6 +5673,26 @@ updateEnvironment = function (dt) {
   const g = lerp(.06, .62, day) * (1 - dusk * .25);
   u.cSh.value.setRGB(Math.pow(g * lerp(1, .95, dusk) + dusk * .1, 2.2), Math.pow(g * lerp(1.06, .62, dusk), 2.2), Math.pow(g * lerp(1.2, .8, dusk) + dusk * .06, 2.2));
   if (dusk > 0) { const f = scene.fog.color; f.r = lerp(f.r, Math.min(1, f.r * 1.15 + .04), dusk * .5); f.g = lerp(f.g, f.g * .9, dusk * .5); f.b = lerp(f.b, f.b * .86, dusk * .5); }
+};
+
+/* ===== birds: day flocks circling overhead, flapping wings ===== */
+const BIRD_I = { list: null, t: 0 };
+function initBirdsI() {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x23242a, side: THREE.DoubleSide, fog: false }), wg = new THREE.PlaneGeometry(.9, .32); wg.translate(.45, 0, 0);
+  const bg = new THREE.BoxGeometry(.16, .14, .5);
+  BIRD_I.list = []; for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group(), b = new THREE.Mesh(bg, mat), l = new THREE.Mesh(wg, mat), r = new THREE.Mesh(wg, mat); l.rotation.x = r.rotation.x = -PI / 2; r.rotation.y = PI; g.add(b, l, r); scene.add(g);
+    BIRD_I.list.push({ g, l, r, a: Math.random() * TAU, rad: 40 + Math.random() * 90, hgt: 26 + Math.random() * 28, sp: .18 + Math.random() * .16, ph: Math.random() * 9 });
+  }
+}
+const _ueB = updateExtraH;
+updateExtraH = function (dt) {
+  _ueB(dt); if (G.mode !== 'play') return; if (!BIRD_I.list) initBirdsI();
+  const tm = (G.time % 1440) / 1440, e = Math.sin((tm - .25) * TAU), vis = e > .05; BIRD_I.t += dt;
+  for (const b of BIRD_I.list) {
+    b.g.visible = vis; if (!vis) continue; b.a += b.sp * dt; const x = P.x + Math.cos(b.a) * b.rad + Math.sin(BIRD_I.t * .13 + b.ph) * 12, z = P.z + Math.sin(b.a) * b.rad, y = P.y + b.hgt + Math.sin(BIRD_I.t * .5 + b.ph) * 2.5;
+    b.g.position.set(x, y, z); b.g.rotation.y = -b.a - PI; const f = Math.sin(BIRD_I.t * 9 + b.ph) * .7; b.l.rotation.z = f; b.r.rotation.z = -f;
+  }
 };
 /* =====================================================================
    Main: renderer, sky, day/night, title screen, game loop
